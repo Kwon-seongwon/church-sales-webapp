@@ -126,27 +126,13 @@
         </form>
       </div>
 
-      <!-- 등록된 품목 목록 -->
+      <!-- 등록된 품목 목록 (모바일/PC 카드형) -->
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-900">판매 중인 품목 목록</h2>
-          <span class="text-xs text-slate-400">삭제해도 기존 판매 기록은 보존됩니다</span>
+          <span class="text-[11px] text-slate-400">삭제해도 기존 기록 보존</span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                <th class="py-2.5 px-3 font-semibold">품명 / 카테고리</th>
-                <th class="py-2.5 px-2 font-semibold text-right">가격</th>
-                <th class="py-2.5 px-2 font-semibold text-center">최초 수량</th>
-                <th class="py-2.5 px-2 font-semibold text-center">누적 판매</th>
-                <th class="py-2.5 px-2 font-semibold text-center">남은 재고</th>
-                <th class="py-2.5 px-3 font-semibold text-right">관리</th>
-              </tr>
-            </thead>
-            <tbody id="manageProductList" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
+        <div id="manageProductList" class="divide-y divide-slate-100"></div>
       </div>
     </section>
 
@@ -169,7 +155,7 @@
 
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
+          <table class="w-full text-left border-collapse text-sm min-w-[520px]">
             <thead>
               <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
                 <th class="py-2.5 px-3 font-semibold">확정 시각</th>
@@ -373,7 +359,7 @@
 
     function getRemainingStock(product) {
       if (product.initial_stock === null || product.initial_stock === undefined || product.initial_stock === '') {
-        return null; // 재고 제한 없음
+        return null;
       }
       return Number(product.initial_stock) - getSoldCount(product.id);
     }
@@ -657,20 +643,20 @@
       showToast(`${records.length}개 품목 판매가 확정되었습니다.`);
     }
 
-    // ==================== 품목 관리 ====================
+    // ==================== 품목 관리 (카드형) ====================
     function renderManageProducts() {
-      const tbody = document.getElementById('manageProductList');
+      const container = document.getElementById('manageProductList');
       const activeProducts = products.filter(p => p.is_active !== false);
 
       if (activeProducts.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">등록된 품목이 없습니다.</td></tr>`;
+        container.innerHTML = `<div class="py-8 text-center text-slate-400 text-xs">등록된 품목이 없습니다.</div>`;
         return;
       }
 
-      tbody.innerHTML = activeProducts.map(p => {
+      container.innerHTML = activeProducts.map(p => {
         const sold = getSoldCount(p.id);
         const remaining = getRemainingStock(p);
-        let remainHtml = `<span class="text-slate-400 text-xs">제한 없음</span>`;
+        let remainHtml = `<span class="text-slate-400 text-xs font-medium">제한 없음</span>`;
         if (remaining !== null) {
           if (remaining <= 0) {
             remainHtml = `<span class="inline-block px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">0개 (품절)</span>`;
@@ -682,20 +668,36 @@
         }
 
         return `
-          <tr class="hover:bg-slate-50/70">
-            <td class="py-3 px-3">
-              <div class="font-bold text-slate-900">${p.name}</div>
-              <div class="text-[11px] text-slate-500">${p.category}</div>
-            </td>
-            <td class="py-3 px-2 text-right font-semibold text-slate-700 whitespace-nowrap">${formatCurrency(p.price)}</td>
-            <td class="py-3 px-2 text-center text-slate-600 whitespace-nowrap">${p.initial_stock !== null && p.initial_stock !== undefined ? p.initial_stock + '개' : '-'}</td>
-            <td class="py-3 px-2 text-center font-semibold text-blue-700 whitespace-nowrap">${sold}개</td>
-            <td class="py-3 px-2 text-center whitespace-nowrap">${remainHtml}</td>
-            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="startEditProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">수정</button>
-              <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100">삭제</button>
-            </td>
-          </tr>
+          <div class="p-4 space-y-3 hover:bg-slate-50/70">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900 text-sm">${p.name}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">${p.category}</span>
+                </div>
+                <p class="text-sm font-extrabold text-blue-700 mt-0.5">${formatCurrency(p.price)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="startEditProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 active:scale-95 transition">수정</button>
+                <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 active:scale-95 transition">삭제</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 text-center text-xs">
+              <div>
+                <p class="text-slate-500 text-[11px]">최초 수량</p>
+                <p class="font-bold text-slate-700 mt-0.5">${p.initial_stock !== null && p.initial_stock !== undefined ? p.initial_stock + '개' : '-'}</p>
+              </div>
+              <div>
+                <p class="text-slate-500 text-[11px]">누적 판매</p>
+                <p class="font-bold text-blue-700 mt-0.5">${sold}개</p>
+              </div>
+              <div>
+                <p class="text-slate-500 text-[11px]">남은 재고</p>
+                <div class="mt-0.5">${remainHtml}</div>
+              </div>
+            </div>
+          </div>
         `;
       }).join('');
     }
