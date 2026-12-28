@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>교회 회계팀 물품 판매 관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-32">
+
+  <!-- 상단 헤더 & 탭 네비게이션 -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-sm">회</span>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-slate-900">주일 물품 판매 관리</h1>
+          <p id="modeBadge" class="text-[11px] font-medium text-emerald-600 leading-none mt-0.5">로컬 테스트 모드 (기기 저장)</p>
+        </div>
+      </div>
+      <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+        설정
+      </button>
+    </div>
+
+    <!-- 3개 화면 탭 전환 -->
+    <nav class="max-w-3xl mx-auto px-2 grid grid-cols-3 border-t border-slate-100">
+      <button onclick="switchTab('sales')" id="tab-sales" class="py-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 transition">
+        판매
+      </button>
+      <button onclick="switchTab('products')" id="tab-products" class="py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        품목 관리
+      </button>
+      <button onclick="switchTab('logs')" id="tab-logs" class="py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        판매 기록
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-4 space-y-4">
+
+    <!-- ==================== 1. 판매(메인) 화면 ==================== -->
+    <section id="view-sales" class="space-y-4">
+      <!-- 오늘 하루 판매 요약창 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wide">오늘 하루 판매 요약</h2>
+          <span id="todayDateLabel" class="text-xs text-slate-400"></span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-blue-50 rounded-xl p-2.5">
+            <p class="text-[11px] text-blue-600 font-medium">총 판매액</p>
+            <p id="summaryAmount" class="text-base sm:text-lg font-extrabold text-blue-700 mt-0.5">0원</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <p class="text-[11px] text-slate-500 font-medium">총 판매 수량</p>
+            <p id="summaryQty" class="text-base sm:text-lg font-extrabold text-slate-800 mt-0.5">0개</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <p class="text-[11px] text-slate-500 font-medium">판매 건수</p>
+            <p id="summaryCount" class="text-base sm:text-lg font-extrabold text-slate-800 mt-0.5">0건</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 카테고리 필터 -->
+      <div id="categoryFilter" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+      <!-- 판매 품목 목록 -->
+      <div id="salesProductList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ==================== 2. 품목 관리 화면 ==================== -->
+    <section id="view-products" class="hidden space-y-4">
+      <!-- 품목 추가/수정 폼 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="productFormTitle" class="text-sm font-bold text-slate-900">새 품목 등록</h2>
+          <button id="cancelEditBtn" onclick="resetProductForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800">
+            수정 취소
+          </button>
+        </div>
+        <form id="productForm" onsubmit="handleSaveProduct(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="hidden" id="editProductId" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">품명 *</label>
+            <input type="text" id="inputName" required placeholder="예: 주일 말씀 노트"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">카테고리 *</label>
+            <input type="text" id="inputCategory" required placeholder="예: 도서/문구, 카페, 바자회"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">가격 (원) *</label>
+            <input type="number" id="inputPrice" required min="0" step="100" placeholder="예: 5000"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">최초 수량 (선택)</label>
+            <input type="number" id="inputInitialStock" min="0" step="1" placeholder="비워두면 재고 제한 없음"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-2 flex justify-end pt-1">
+            <button type="submit" id="saveProductBtn"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 active:scale-95 transition">
+              품목 추가하기
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 등록된 품목 목록 -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">판매 중인 품목 목록</h2>
+          <span class="text-xs text-slate-400">삭제해도 기존 판매 기록은 보존됩니다</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                <th class="py-2.5 px-3 font-semibold">품명 / 카테고리</th>
+                <th class="py-2.5 px-2 font-semibold text-right">가격</th>
+                <th class="py-2.5 px-2 font-semibold text-center">최초 수량</th>
+                <th class="py-2.5 px-2 font-semibold text-center">누적 판매</th>
+                <th class="py-2.5 px-2 font-semibold text-center">남은 재고</th>
+                <th class="py-2.5 px-3 font-semibold text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="manageProductList" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 판매 기록 화면 ==================== -->
+    <section id="view-logs" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">판매 기록 (시간순 로그)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">일괄 확정 시점의 시각과 당시 품명·단가 스냅샷이 기록됩니다.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:scale-95 transition">
+            CSV 다운로드
+          </button>
+          <button onclick="clearLocalLogs()" id="clearLogsBtn" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-500 hover:bg-slate-100 transition">
+            기록 초기화
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                <th class="py-2.5 px-3 font-semibold">확정 시각</th>
+                <th class="py-2.5 px-3 font-semibold">품명 (카테고리)</th>
+                <th class="py-2.5 px-2 font-semibold text-right">단가</th>
+                <th class="py-2.5 px-2 font-semibold text-center">수량</th>
+                <th class="py-2.5 px-3 font-semibold text-right">합계</th>
+              </tr>
+            </thead>
+            <tbody id="salesLogList" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 하단 고정 일괄 판매 확정 바 -->
+  <div id="batchBar" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-blue-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)]">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs text-slate-500 font-medium">
+          선택 <span id="batchItemCount" class="font-bold text-slate-800">0</span>종 ·
+          총 <span id="batchTotalQty" class="font-bold text-slate-800">0</span>개
+        </p>
+        <p id="batchTotalAmount" class="text-base font-extrabold text-blue-700 leading-tight">0원</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="resetSelectedQty()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+          초기화
+        </button>
+        <button onclick="confirmBatchSales()" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 active:scale-95 transition shadow-sm">
+          판매 일괄 확정
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <!-- Supabase 연동 설정 모달 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Supabase 실시간 DB 연동 설정</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        비워두면 <b>로컬 테스트 모드(현재 기기 저장)</b>로 동작합니다.<br/>
+        Project URL과 Anon Key를 입력하면 5명 동시 접속 실시간 동기화 모드로 전환됩니다.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+          <input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+          <input type="text" id="cfgKey" placeholder="eyJhbGciOi..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+      <div class="flex justify-between items-center pt-2">
+        <button onclick="disconnectSupabase()" class="text-xs font-semibold text-red-500 hover:underline">
+          로컬 모드로 전환
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">
+            닫기
+          </button>
+          <button onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">
+            저장 및 연결
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 상태 관리 ====================
+    const STORAGE_KEYS = {
+      products: 'church_sales_products_v2',
+      logs: 'church_sales_logs_v2',
+      sbUrl: 'church_sales_sb_url',
+      sbKey: 'church_sales_sb_key'
+    };
+
+    const LOW_STOCK_THRESHOLD = 5;
+
+    let sbClient = null;
+    let isCloudMode = false;
+    let products = [];
+    let salesLogs = [];
+    let selectedQty = {}; // { productId: qty }
+    let activeCategory = '전체';
+    let currentTab = 'sales';
+
+    // 초기 테스트용 샘플 데이터
+    function getDefaultProducts() {
+      const now = new Date().toISOString();
+      return [
+        { id: 'sample-1', name: '주일 말씀 노트', price: 5000, category: '도서/문구', initial_stock: 20, is_active: true, created_at: now },
+        { id: 'sample-2', name: '아메리카노 티켓', price: 3000, category: '카페', initial_stock: 10, is_active: true, created_at: now },
+        { id: 'sample-3', name: '바자회 텀블러', price: 12000, category: '바자회', initial_stock: 5, is_active: true, created_at: now },
+        { id: 'sample-4', name: '사랑의 헌금 봉투', price: 1000, category: '도서/문구', initial_stock: null, is_active: true, created_at: now }
+      ];
+    }
+
+    function getDefaultLogs() {
+      const now = new Date().toISOString();
+      return [
+        { id: 'log-1', product_id: 'sample-1', product_name_snapshot: '주일 말씀 노트', unit_price_snapshot: 5000, category_snapshot: '도서/문구', qty: 5, total_amount: 25000, created_at: now },
+        { id: 'log-2', product_id: 'sample-2', product_name_snapshot: '아메리카노 티켓', unit_price_snapshot: 3000, category_snapshot: '카페', qty: 7, total_amount: 21000, created_at: now },
+        { id: 'log-3', product_id: 'sample-3', product_name_snapshot: '바자회 텀블러', unit_price_snapshot: 12000, category_snapshot: '바자회', qty: 5, total_amount: 60000, created_at: now }
+      ];
+    }
+
+    // ==================== 초기화 및 DB 연동 ====================
+    async function initApp() {
+      const today = new Date();
+      document.getElementById('todayDateLabel').textContent =
+        `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+
+      const savedUrl = localStorage.getItem(STORAGE_KEYS.sbUrl);
+      const savedKey = localStorage.getItem(STORAGE_KEYS.sbKey);
+
+      if (savedUrl && savedKey && window.supabase) {
+        try {
+          sbClient = window.supabase.createClient(savedUrl, savedKey);
+          isCloudMode = true;
+          updateModeBadge();
+          await fetchCloudData();
+          subscribeRealtime();
+          return;
+        } catch (err) {
+          console.error('Supabase 초기화 실패:', err);
+          isCloudMode = false;
+        }
+      }
+
+      loadLocalData();
+      updateModeBadge();
+      renderAll();
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById('modeBadge');
+      const clearBtn = document.getElementById('clearLogsBtn');
+      if (isCloudMode) {
+        badge.textContent = '실시간 서버 연동 중 (5명 동기화)';
+        badge.className = 'text-[11px] font-semibold text-blue-600 leading-none mt-0.5';
+        clearBtn.classList.add('hidden');
+      } else {
+        badge.textContent = '로컬 테스트 모드 (기기 저장)';
+        badge.className = 'text-[11px] font-medium text-emerald-600 leading-none mt-0.5';
+        clearBtn.classList.remove('hidden');
+      }
+    }
+
+    function loadLocalData() {
+      const pRaw = localStorage.getItem(STORAGE_KEYS.products);
+      const lRaw = localStorage.getItem(STORAGE_KEYS.logs);
+      products = pRaw ? JSON.parse(pRaw) : getDefaultProducts();
+      salesLogs = lRaw ? JSON.parse(lRaw) : getDefaultLogs();
+      if (!pRaw) localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+      if (!lRaw) localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(salesLogs));
+    }
+
+    function saveLocalData() {
+      localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+      localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(salesLogs));
+    }
+
+    async function fetchCloudData() {
+      const [pRes, lRes] = await Promise.all([
+        sbClient.from('products').select('*').eq('is_active', true).order('created_at', { ascending: true }),
+        sbClient.from('sales_logs').select('*').order('created_at', { ascending: false })
+      ]);
+      if (pRes.error) { showToast('품목 불러오기 오류: ' + pRes.error.message); return; }
+      if (lRes.error) { showToast('기록 불러오기 오류: ' + lRes.error.message); return; }
+      products = pRes.data || [];
+      salesLogs = lRes.data || [];
+      renderAll();
+    }
+
+    function subscribeRealtime() {
+      sbClient.channel('church-sales-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, fetchCloudData)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_logs' }, fetchCloudData)
+        .subscribe();
+    }
+
+    // ==================== 계산 유틸리티 ====================
+    function getSoldCount(productId) {
+      return salesLogs
+        .filter(log => log.product_id === productId)
+        .reduce((sum, log) => sum + Number(log.qty || 0), 0);
+    }
+
+    function getRemainingStock(product) {
+      if (product.initial_stock === null || product.initial_stock === undefined || product.initial_stock === '') {
+        return null; // 재고 제한 없음
+      }
+      return Number(product.initial_stock) - getSoldCount(product.id);
+    }
+
+    function formatCurrency(val) {
+      return Number(val || 0).toLocaleString('ko-KR') + '원';
+    }
+
+    function formatTime(isoStr) {
+      const d = new Date(isoStr);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      return `${mo}/${da} ${hh}:${mm}:${ss}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // ==================== 탭 전환 ====================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['sales', 'products', 'logs'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'py-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 transition';
+        } else {
+          btn.className = 'py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+        }
+      });
+      renderBatchBar();
+    }
+
+    // ==================== 렌더링 ====================
+    function renderAll() {
+      renderSummary();
+      renderCategories();
+      renderSalesProducts();
+      renderManageProducts();
+      renderSalesLogs();
+      renderBatchBar();
+    }
+
+    function renderSummary() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayLogs = salesLogs.filter(l => (l.created_at || '').slice(0, 10) === todayKey);
+      const totalAmount = todayLogs.reduce((s, l) => s + Number(l.total_amount || 0), 0);
+      const totalQty = todayLogs.reduce((s, l) => s + Number(l.qty || 0), 0);
+      document.getElementById('summaryAmount').textContent = formatCurrency(totalAmount);
+      document.getElementById('summaryQty').textContent = `${totalQty}개`;
+      document.getElementById('summaryCount').textContent = `${todayLogs.length}건`;
+    }
+
+    function renderCategories() {
+      const activeProducts = products.filter(p => p.is_active !== false);
+      const cats = ['전체', ...new Set(activeProducts.map(p => p.category || '기타'))];
+      if (!cats.includes(activeCategory)) activeCategory = '전체';
+
+      const container = document.getElementById('categoryFilter');
+      container.innerHTML = cats.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="setCategory('${cat.replace(/'/g, "\\'")}')"
+          class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+            active
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+          }">${cat}</button>`;
+      }).join('');
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderCategories();
+      renderSalesProducts();
+    }
+
+    function renderSalesProducts() {
+      const container = document.getElementById('salesProductList');
+      const activeProducts = products
+        .filter(p => p.is_active !== false)
+        .filter(p => activeCategory === '전체' || p.category === activeCategory);
+
+      if (activeProducts.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          등록된 판매 품목이 없습니다. '품목 관리' 탭에서 추가해 주세요.
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = activeProducts.map(p => {
+        const sold = getSoldCount(p.id);
+        const remaining = getRemainingStock(p);
+        const isLimited = remaining !== null;
+        const isSoldOut = isLimited && remaining <= 0;
+        const isLowStock = isLimited && remaining > 0 && remaining <= LOW_STOCK_THRESHOLD;
+        const currentQty = isSoldOut ? 0 : (selectedQty[p.id] || 0);
+        if (isSoldOut && selectedQty[p.id]) delete selectedQty[p.id];
+
+        const isSelected = currentQty > 0;
+
+        let stockBadge = '';
+        let stockText = '재고 제한 없음';
+        if (isSoldOut) {
+          stockBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">품절</span>`;
+          stockText = `남음 0개 / 최초 ${p.initial_stock}개`;
+        } else if (isLowStock) {
+          stockBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">품절 임박</span>`;
+          stockText = `남음 ${remaining}개 / 최초 ${p.initial_stock}개`;
+        } else if (isLimited) {
+          stockText = `남음 ${remaining}개 / 최초 ${p.initial_stock}개`;
+        }
+
+        const cardStyle = isSoldOut
+          ? 'bg-slate-100 border-slate-200 opacity-75'
+          : isSelected
+            ? 'bg-blue-50/70 border-blue-500 ring-1 ring-blue-500'
+            : 'bg-white border-slate-200';
+
+        return `
+          <div class="rounded-2xl border p-4 shadow-xs transition flex flex-col justify-between gap-3 ${cardStyle}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">${p.category}</span>
+                ${stockBadge}
+              </div>
+              <h3 class="text-base font-bold text-slate-900">${p.name}</h3>
+              <p class="text-sm font-extrabold text-blue-700 mt-0.5">${formatCurrency(p.price)}</p>
+              <div class="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                <span class="text-slate-500">누적 판매 <strong class="text-slate-800">${sold}개</strong></span>
+                <span class="${isSoldOut ? 'text-red-600 font-bold' : isLowStock ? 'text-amber-700 font-bold' : 'text-slate-500'}">${stockText}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 bg-white rounded-xl border ${isSoldOut ? 'border-slate-200 bg-slate-50' : 'border-slate-300'} p-1">
+              <button onclick="changeQty('${p.id}', -1)" ${isSoldOut ? 'disabled' : ''}
+                class="w-10 h-10 rounded-lg font-bold text-lg flex items-center justify-center transition ${
+                  isSoldOut ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-100 active:scale-95'
+                }">−</button>
+              <input type="number" min="0" value="${currentQty}" ${isSoldOut ? 'disabled' : ''}
+                onchange="setDirectQty('${p.id}', this.value)"
+                class="w-full text-center font-extrabold text-base bg-transparent focus:outline-none ${
+                  isSoldOut ? 'text-slate-400 cursor-not-allowed' : 'text-slate-900'
+                }" />
+              <button onclick="changeQty('${p.id}', 1)" ${isSoldOut ? 'disabled' : ''}
+                class="w-10 h-10 rounded-lg font-bold text-lg flex items-center justify-center transition ${
+                  isSoldOut ? 'text-slate-300 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50 active:scale-95'
+                }">＋</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeQty(productId, delta) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      const remaining = getRemainingStock(product);
+      if (remaining !== null && remaining <= 0) {
+        delete selectedQty[productId];
+        renderSalesProducts();
+        renderBatchBar();
+        return;
+      }
+
+      let next = (selectedQty[productId] || 0) + delta;
+      if (next < 0) next = 0;
+      if (remaining !== null && next > remaining) {
+        next = remaining;
+        showToast(`남은 재고(${remaining}개)를 초과할 수 없습니다.`);
+      }
+      if (next === 0) delete selectedQty[productId];
+      else selectedQty[productId] = next;
+
+      renderSalesProducts();
+      renderBatchBar();
+    }
+
+    function setDirectQty(productId, rawVal) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      const remaining = getRemainingStock(product);
+      let val = parseInt(rawVal, 10);
+      if (isNaN(val) || val <= 0) {
+        delete selectedQty[productId];
+      } else {
+        if (remaining !== null && val > remaining) {
+          val = Math.max(0, remaining);
+          showToast(`남은 재고(${remaining}개) 이하로 자동 조정되었습니다.`);
+        }
+        if (val > 0) selectedQty[productId] = val;
+        else delete selectedQty[productId];
+      }
+      renderSalesProducts();
+      renderBatchBar();
+    }
+
+    function resetSelectedQty() {
+      selectedQty = {};
+      renderSalesProducts();
+      renderBatchBar();
+    }
+
+    function renderBatchBar() {
+      const bar = document.getElementById('batchBar');
+      const entries = Object.entries(selectedQty).filter(([, qty]) => qty > 0);
+      if (currentTab !== 'sales' || entries.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      let totalQty = 0;
+      let totalAmount = 0;
+      entries.forEach(([id, qty]) => {
+        const p = products.find(item => item.id === id);
+        if (p) {
+          totalQty += qty;
+          totalAmount += p.price * qty;
+        }
+      });
+
+      document.getElementById('batchItemCount').textContent = entries.length;
+      document.getElementById('batchTotalQty').textContent = totalQty;
+      document.getElementById('batchTotalAmount').textContent = formatCurrency(totalAmount);
+      bar.classList.remove('hidden');
+    }
+
+    // ==================== 일괄 판매 확정 ====================
+    async function confirmBatchSales() {
+      const entries = Object.entries(selectedQty).filter(([, qty]) => qty > 0);
+      if (entries.length === 0) return;
+
+      const confirmedAt = new Date().toISOString();
+      const records = [];
+
+      for (const [id, qty] of entries) {
+        const product = products.find(p => p.id === id);
+        if (!product) continue;
+        const remaining = getRemainingStock(product);
+        if (remaining !== null && qty > remaining) {
+          showToast(`'${product.name}'의 남은 재고(${remaining}개)가 부족합니다.`);
+          return;
+        }
+        records.push({
+          id: isCloudMode ? undefined : 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          product_id: product.id,
+          product_name_snapshot: product.name,
+          unit_price_snapshot: Number(product.price),
+          category_snapshot: product.category,
+          qty: Number(qty),
+          total_amount: Number(product.price) * Number(qty),
+          created_at: confirmedAt
+        });
+      }
+
+      if (records.length === 0) return;
+
+      if (isCloudMode) {
+        const payload = records.map(({ id, ...rest }) => rest);
+        const { error } = await sbClient.from('sales_logs').insert(payload);
+        if (error) {
+          showToast('저장 실패: ' + error.message);
+          return;
+        }
+        selectedQty = {};
+        await fetchCloudData();
+      } else {
+        salesLogs = [...records.reverse(), ...salesLogs];
+        saveLocalData();
+        selectedQty = {};
+        renderAll();
+      }
+
+      showToast(`${records.length}개 품목 판매가 확정되었습니다.`);
+    }
+
+    // ==================== 품목 관리 ====================
+    function renderManageProducts() {
+      const tbody = document.getElementById('manageProductList');
+      const activeProducts = products.filter(p => p.is_active !== false);
+
+      if (activeProducts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">등록된 품목이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = activeProducts.map(p => {
+        const sold = getSoldCount(p.id);
+        const remaining = getRemainingStock(p);
+        let remainHtml = `<span class="text-slate-400 text-xs">제한 없음</span>`;
+        if (remaining !== null) {
+          if (remaining <= 0) {
+            remainHtml = `<span class="inline-block px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">0개 (품절)</span>`;
+          } else if (remaining <= LOW_STOCK_THRESHOLD) {
+            remainHtml = `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${remaining}개 (품절 임박)</span>`;
+          } else {
+            remainHtml = `<span class="font-bold text-slate-800">${remaining}개</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900">${p.name}</div>
+              <div class="text-[11px] text-slate-500">${p.category}</div>
+            </td>
+            <td class="py-3 px-2 text-right font-semibold text-slate-700 whitespace-nowrap">${formatCurrency(p.price)}</td>
+            <td class="py-3 px-2 text-center text-slate-600 whitespace-nowrap">${p.initial_stock !== null && p.initial_stock !== undefined ? p.initial_stock + '개' : '-'}</td>
+            <td class="py-3 px-2 text-center font-semibold text-blue-700 whitespace-nowrap">${sold}개</td>
+            <td class="py-3 px-2 text-center whitespace-nowrap">${remainHtml}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="startEditProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">수정</button>
+              <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100">삭제</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleSaveProduct(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editProductId').value;
+      const name = document.getElementById('inputName').value.trim();
+      const category = document.getElementById('inputCategory').value.trim();
+      const price = Number(document.getElementById('inputPrice').value);
+      const stockRaw = document.getElementById('inputInitialStock').value.trim();
+      const initial_stock = stockRaw === '' ? null : Number(stockRaw);
+
+      if (!name || !category || isNaN(price) || price < 0) return;
+
+      if (isCloudMode) {
+        if (editId) {
+          const { error } = await sbClient.from('products')
+            .update({ name, category, price, initial_stock })
+            .eq('id', editId);
+          if (error) return showToast('수정 실패: ' + error.message);
+        } else {
+          const { error } = await sbClient.from('products')
+            .insert({ name, category, price, initial_stock, is_active: true });
+          if (error) return showToast('추가 실패: ' + error.message);
+        }
+        await fetchCloudData();
+      } else {
+        if (editId) {
+          products = products.map(p => p.id === editId ? { ...p, name, category, price, initial_stock } : p);
+        } else {
+          products.push({
+            id: 'prod-' + Date.now(),
+            name, category, price, initial_stock,
+            is_active: true,
+            created_at: new Date().toISOString()
+          });
+        }
+        saveLocalData();
+        renderAll();
+      }
+
+      showToast(editId ? '품목이 수정되었습니다.' : '새 품목이 등록되었습니다.');
+      resetProductForm();
+    }
+
+    function startEditProduct(id) {
+      const p = products.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('editProductId').value = p.id;
+      document.getElementById('inputName').value = p.name;
+      document.getElementById('inputCategory').value = p.category;
+      document.getElementById('inputPrice').value = p.price;
+      document.getElementById('inputInitialStock').value = p.initial_stock ?? '';
+      document.getElementById('productFormTitle').textContent = '품목 정보 수정';
+      document.getElementById('saveProductBtn').textContent = '수정 내용 저장';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetProductForm() {
+      document.getElementById('productForm').reset();
+      document.getElementById('editProductId').value = '';
+      document.getElementById('productFormTitle').textContent = '새 품목 등록';
+      document.getElementById('saveProductBtn').textContent = '품목 추가하기';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    async function deleteProduct(id) {
+      const p = products.find(item => item.id === id);
+      if (!p) return;
+      if (!confirm(`'${p.name}' 품목을 판매 목록에서 삭제할까요?\n(기존 판매 기록은 그대로 보존됩니다.)`)) return;
+
+      delete selectedQty[id];
+      if (isCloudMode) {
+        const { error } = await sbClient.from('products')
+          .update({ is_active: false, archived_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) return showToast('삭제 실패: ' + error.message);
+        await fetchCloudData();
+      } else {
+        products = products.map(item => item.id === id ? { ...item, is_active: false } : item);
+        saveLocalData();
+        renderAll();
+      }
+      showToast('품목이 숨김(삭제) 처리되었습니다.');
+    }
+
+    // ==================== 판매 기록 & CSV ====================
+    function renderSalesLogs() {
+      const tbody = document.getElementById('salesLogList');
+      if (salesLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">아직 판매 기록이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = salesLogs.map(log => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${formatTime(log.created_at)}</td>
+          <td class="py-2.5 px-3">
+            <div class="font-bold text-slate-900">${log.product_name_snapshot}</div>
+            <div class="text-[11px] text-slate-500">${log.category_snapshot}</div>
+          </td>
+          <td class="py-2.5 px-2 text-right text-xs text-slate-600 whitespace-nowrap">${formatCurrency(log.unit_price_snapshot)}</td>
+          <td class="py-2.5 px-2 text-center font-bold text-slate-800 whitespace-nowrap">${log.qty}개</td>
+          <td class="py-2.5 px-3 text-right font-bold text-blue-700 whitespace-nowrap">${formatCurrency(log.total_amount)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportCSV() {
+      if (salesLogs.length === 0) {
+        showToast('내보낼 판매 기록이 없습니다.');
+        return;
+      }
+      const header = ['확정시각', '품명', '카테고리', '단가', '수량', '합계금액'];
+      const rows = salesLogs.map(l => [
+        formatTime(l.created_at),
+        `"${String(l.product_name_snapshot).replace(/"/g, '""')}"`,
+        `"${String(l.category_snapshot).replace(/"/g, '""')}"`,
+        l.unit_price_snapshot,
+        l.qty,
+        l.total_amount
+      ].join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `주일판매기록_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearLocalLogs() {
+      if (isCloudMode) return;
+      if (!confirm('로컬 테스트 판매 기록을 모두 삭제할까요?')) return;
+      salesLogs = [];
+      saveLocalData();
+      renderAll();
+      showToast('테스트 기록이 초기화되었습니다.');
+    }
+
+    // ==================== 설정 모달 ====================
+    function openSettingsModal() {
+      document.getElementById('cfgUrl').value = localStorage.getItem(STORAGE_KEYS.sbUrl) || '';
+      document.getElementById('cfgKey').value = localStorage.getItem(STORAGE_KEYS.sbKey) || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    async function saveSupabaseConfig() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const key = document.getElementById('cfgKey').value.trim();
+      if (!url || !key) {
+        showToast('URL과 Anon Key를 모두 입력해 주세요.');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.sbUrl, url);
+      localStorage.setItem(STORAGE_KEYS.sbKey, key);
+      closeSettingsModal();
+      await initApp();
+      showToast('Supabase 실시간 서버에 연결되었습니다.');
+    }
+
+    function disconnectSupabase() {
+      localStorage.removeItem(STORAGE_KEYS.sbUrl);
+      localStorage.removeItem(STORAGE_KEYS.sbKey);
+      sbClient = null;
+      isCloudMode = false;
+      closeSettingsModal();
+      loadLocalData();
+      updateModeBadge();
+      renderAll();
+      showToast('로컬 테스트 모드로 전환되었습니다.');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
