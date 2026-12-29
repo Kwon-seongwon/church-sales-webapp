@@ -425,6 +425,11 @@
     <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
       <h3 id="confirmTitle" class="text-base font-bold text-slate-900">확인</h3>
       <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+      <div id="confirmReasonWrap" class="hidden space-y-1">
+        <label for="confirmReasonInput" class="block text-xs font-semibold text-slate-700">취소 사유 (선택)</label>
+        <input type="text" id="confirmReasonInput" placeholder="예: 입력 실수, 단순 변심, 중복 결제"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+      </div>
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">
           취소
@@ -627,22 +632,38 @@
       }, 2400);
     }
 
-    function openConfirmModal(title, message, onConfirm, actionLabel = '확인') {
+    function openConfirmModal(title, message, onConfirm, actionLabel = '확인', options = {}) {
       document.getElementById('confirmTitle').textContent = title;
       document.getElementById('confirmMessage').textContent = message;
+      const reasonWrap = document.getElementById('confirmReasonWrap');
+      const reasonInput = document.getElementById('confirmReasonInput');
+      if (options.showReasonInput) {
+        reasonWrap.classList.remove('hidden');
+        reasonInput.value = '';
+        reasonInput.placeholder = options.reasonPlaceholder || '예: 입력 실수, 단순 변심, 중복 결제';
+      } else {
+        reasonWrap.classList.add('hidden');
+        reasonInput.value = '';
+      }
       const btn = document.getElementById('confirmActionBtn');
       btn.textContent = actionLabel;
       confirmCallback = onConfirm;
       btn.onclick = () => {
         const cb = confirmCallback;
+        const reasonValue = options.showReasonInput ? reasonInput.value.trim() : '';
         closeConfirmModal();
-        if (typeof cb === 'function') cb();
+        if (typeof cb === 'function') cb(reasonValue);
       };
       document.getElementById('confirmModal').classList.remove('hidden');
+      if (options.showReasonInput) {
+        setTimeout(() => reasonInput.focus(), 50);
+      }
     }
 
     function closeConfirmModal() {
       document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmReasonWrap').classList.add('hidden');
+      document.getElementById('confirmReasonInput').value = '';
       confirmCallback = null;
     }
 
@@ -688,6 +709,67 @@
       } else {
         badge.textContent = '로컬 테스트 모드 (기기 저장)';
         badge.className = 'text-[11px] font-semibold text-emerald-700 leading-none mt-0.5';
+      }
+    }
+
+    // 현재 집계 대상 로그 (마지막 판매 종료 이후, 취소 건 제외)
+    function getActiveSessionLogs() {
+      const validLogs = salesLogs.filter(log => !log.is_cancelled);
+      if (!lastResetAt) return validLogs;
+      const resetTime = new Date(lastResetAt).getTime();
+      return validLogs.filter(log => new Date(log.created_at).getTime() > resetTime);
+    }
+
+    // 특정 마감 회차에 속한 로그들을 기준으로 마감 요약 수치를 재계산
+    async function recalculateClosing(closingId) {
+      if (!closingId) return;
+      const idx = dailyClosings.findIndex(c => c.id === closingId);
+      if (idx === -1) return;
+
+      const closing = dailyClosings[idx];
+      const relatedLogs = salesLogs.filter(l => l.closing_id === closingId);
+      const validLogs = relatedLogs.filter(l => !l.is_cancelled);
+
+      const total_count = validLogs.length;
+      const total_qty = validLogs.reduce((sum, l) => sum + Number(l.total_qty || 0), 0);
+      const total_amount = validLogs.reduce((sum, l) => sum + Number(l.total_amount || 0), 0);
+
+      const itemMap = {};
+      validLogs.forEach(log => {
+        (log.items || []).forEach(it => {
+          const key = it.name || '기타 품목';
+          if (!itemMap[key]) itemMap[key] = { name: key, qty: 0, amount: 0 };
+          itemMap[key].qty += Number(it.qty || 0);
+          itemMap[key].amount += Number(it.price || 0) * Number(it.qty || 0);
+        });
+      });
+      const items_summary = Object.values(itemMap).sort((a, b) => b.amount - a.amount || b.qty - a.qty);
+      const is_cancelled = relatedLogs.length > 0 && validLogs.length === 0;
+      const cancelled_at = is_cancelled ? (closing.cancelled_at || new Date().toISOString()) : null;
+
+      dailyClosings[idx] = {
+        ...closing,
+        total_count,
+        total_qty,
+        total_amount,
+        items_summary,
+        is_cancelled,
+        cancelled_at
+      };
+
+      if (isCloudMode && sbClient) {
+        try {
+          const { error } = await sbClient
+            .from('daily_closings')
+            .update({ total_count, total_qty, total_amount, items_summary, is_cancelled, cancelled_at })
+            .eq('id', closingId);
+          if (error) throw error;
+        } catch (err) {
+          console.error('마감 재계산 서버 오류:', err);
+          showToast('서버 마감 요약 갱신 중 오류가 발생했습니다.');
+        }
+      } else {
+        saveLocalClosings();
       }
     }
 
@@ -776,13 +858,6 @@
       renderProductStats();
       renderSalesLogs();
       updateBatchBar();
-    }
-
-    // 현재 집계 대상 로그 (마지막 판매 종료 이후)
-    function getActiveSessionLogs() {
-      if (!lastResetAt) return salesLogs;
-      const resetTime = new Date(lastResetAt).getTime();
-      return salesLogs.filter(log => new Date(log.created_at).getTime() > resetTime);
     }
 
     function renderSummary() {
@@ -1288,7 +1363,7 @@
       const container = document.getElementById('productStatsList');
       if (!container) return;
 
-      const sourceLogs = statScope === 'session' ? getActiveSessionLogs() : salesLogs;
+      const sourceLogs = (statScope === 'session' ? getActiveSessionLogs() : salesLogs).filter(log => !log.is_cancelled);
       const statsMap = {};
 
       sourceLogs.forEach(log => {
@@ -1342,12 +1417,15 @@
 
     function requestCancelSale(logId) {
       const log = salesLogs.find(l => l.id === logId);
-      if (!log) return;
+      if (!log || log.is_cancelled) return;
       const itemSummary = (log.items || []).map(it => `${it.name} × ${it.qty}`).join(', ');
       openConfirmModal(
         '판매 취소 (환불)',
-        `${itemSummary}\n총 ${formatMoney(log.total_amount)} 판매 기록을 취소하시겠습니까?\n차감되었던 재고는 자동으로 복구됩니다.`,
-        async () => {
+        `${itemSummary}\n총 ${formatMoney(log.total_amount)} 판매를 취소하시겠습니까?\n기록은 '취소됨'으로 남고 재고는 자동 복구되며, 마감 요약에도 반영됩니다.`,
+        async (reason) => {
+          const cancelledAt = new Date().toISOString();
+          const cancelReason = reason || null;
+
           // 재고 복구
           for (const it of (log.items || [])) {
             const p = products.find(prod => prod.id === it.product_id);
@@ -1365,25 +1443,38 @@
             }
           }
 
-          salesLogs = salesLogs.filter(l => l.id !== logId);
+          // 기록 삭제 대신 취소 상태 표시
+          const logIdx = salesLogs.findIndex(l => l.id === logId);
+          if (logIdx !== -1) {
+            salesLogs[logIdx] = { ...salesLogs[logIdx], is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason };
+          }
 
           if (isCloudMode && sbClient) {
             try {
-              const { error: delErr } = await sbClient.from('sales_logs').delete().eq('id', logId);
-              if (delErr) throw delErr;
+              const { error: updErr } = await sbClient
+                .from('sales_logs')
+                .update({ is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason })
+                .eq('id', logId);
+              if (updErr) throw updErr;
             } catch (err) {
               console.error('판매 취소 서버 오류:', err);
-              showToast('서버에서 판매 기록을 삭제하지 못했습니다.');
+              showToast('서버에 취소 상태를 저장하지 못했습니다.');
             }
           } else {
             saveLocalProducts();
             saveLocalLogs();
           }
 
+          // 연결된 마감 요약이 있으면 자동 재계산
+          if (log.closing_id) {
+            await recalculateClosing(log.closing_id);
+          }
+
           renderAll();
-          showToast('판매가 취소되고 재고가 복구되었습니다.');
+          showToast('판매 취소 표시 및 재고 복구가 완료되었습니다.');
         },
-        '판매 취소'
+        '판매 취소',
+        { showReasonInput: true }
       );
     }
 
@@ -1432,16 +1523,23 @@
       });
       const items_summary = Object.values(itemMap).sort((a, b) => b.amount - a.amount || b.qty - a.qty);
 
+      const closingId = 'cls_' + Date.now();
       const closingRecord = {
-        id: 'cls_' + Date.now(),
+        id: closingId,
         date: getTodayDateString(),
         closed_at: nowIso,
         total_count: activeLogs.length,
         total_qty: totalQty,
         total_amount: totalAmount,
         note,
-        items_summary
+        items_summary,
+        is_cancelled: false,
+        cancelled_at: null
       };
+
+      // 이번 마감에 포함된 상세 판매 로그에 closing_id 연결
+      const targetLogIds = activeLogs.map(l => l.id);
+      salesLogs = salesLogs.map(l => targetLogIds.includes(l.id) ? { ...l, closing_id: closingId } : l);
 
       dailyClosings.unshift(closingRecord);
       lastResetAt = nowIso;
@@ -1451,11 +1549,16 @@
         try {
           const { error } = await sbClient.from('daily_closings').insert([closingRecord]);
           if (error) throw error;
+          for (const lid of targetLogIds) {
+            const { error: linkErr } = await sbClient.from('sales_logs').update({ closing_id: closingId }).eq('id', lid);
+            if (linkErr) throw linkErr;
+          }
         } catch (err) {
           console.error('마감 저장 서버 오류:', err);
           showToast('서버에 마감 요약을 저장하지 못했습니다.');
         }
       } else {
+        saveLocalLogs();
         saveLocalClosings();
       }
 
@@ -1492,36 +1595,46 @@
 
       container.innerHTML = groups.map((g, gIdx) => {
         const recordsHtml = g.records.map(c => {
+          const isCancelled = !!c.is_cancelled;
           const itemsSummary = Array.isArray(c.items_summary) && c.items_summary.length > 0
             ? `<div class="flex flex-wrap gap-1 mt-2">
                 ${c.items_summary.map(it => `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">${escapeHtml(it.name)} × ${it.qty}</span>`).join('')}
               </div>`
-            : `<p class="text-[11px] text-slate-400 mt-1.5">상세 품목 요약 없음 (이전 저장 기록)</p>`;
+            : `<p class="text-[11px] text-slate-400 mt-1.5">${isCancelled ? '모든 판매 내역이 취소되었습니다.' : '상세 품목 요약 없음 (이전 저장 기록)'}</p>`;
+
+          const statusBadge = isCancelled
+            ? `<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">취소됨</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(c.note || '마감')}</span>`;
 
           return `
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-100 space-y-1.5">
+            <div class="p-3.5 ${isCancelled ? 'bg-red-50/40 opacity-75' : 'bg-slate-50/70'} rounded-xl border border-slate-100 space-y-1.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(c.note || '마감')}</span>
+                    ${statusBadge}
+                    ${isCancelled ? `<span class="text-[10px] text-slate-500 font-semibold">${escapeHtml(c.note || '마감')}</span>` : ''}
                     <span class="text-[11px] text-slate-400 tabular-nums">${formatDateTime(c.closed_at)} 종료</span>
                   </div>
                 </div>
                 <div class="text-right shrink-0 tabular-nums">
-                  <p class="text-sm font-extrabold text-[#E34A42]">${formatMoney(c.total_amount)}</p>
+                  <p class="text-sm font-extrabold ${isCancelled ? 'text-slate-400 line-through' : 'text-[#E34A42]'}">${formatMoney(c.total_amount)}</p>
                   <p class="text-[10px] text-slate-500">${c.total_count}건 · ${c.total_qty}개</p>
                 </div>
               </div>
               ${itemsSummary}
+              ${isCancelled && c.cancel_reason ? `<p class="text-[11px] text-red-600/90 font-medium">취소 사유: ${escapeHtml(c.cancel_reason)}</p>` : ''}
               <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-200/60">
                 <button type="button" onclick="openEditClosingNoteModal('${c.id}')"
                   class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition">
                   비고 수정
                 </button>
-                <button type="button" onclick="requestDeleteClosing('${c.id}')"
-                  class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
-                  삭제
-                </button>
+                ${isCancelled
+                  ? `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-400">취소 완료</span>`
+                  : `<button type="button" onclick="requestDeleteClosing('${c.id}')"
+                      class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
+                      취소
+                    </button>`
+                }
               </div>
             </div>
           `;
@@ -1590,30 +1703,85 @@
 
     function requestDeleteClosing(closingId) {
       const target = dailyClosings.find(c => c.id === closingId);
-      if (!target) return;
+      if (!target || target.is_cancelled) return;
       openConfirmModal(
-        '마감 요약 삭제',
-        `${target.date} (${target.note || '마감'}) 요약 기록을 삭제하시겠습니까?\n상세 판매 로그는 그대로 유지됩니다.`,
-        async () => {
-          dailyClosings = dailyClosings.filter(c => c.id !== closingId);
+        '마감 전체 취소',
+        `${target.date} (${target.note || '마감'}) 회차를 취소하시겠습니까?\n해당 회차의 상세 판매 로그도 모두 '취소됨'으로 표시되며, 재고가 자동 복구됩니다.`,
+        async (reason) => {
+          const cancelledAt = new Date().toISOString();
+          const cancelReason = reason || null;
+          const relatedLogs = salesLogs.filter(l => l.closing_id === closingId && !l.is_cancelled);
+
+          // 연결된 판매 로그들의 재고 복구 및 취소 상태 표시
+          for (const log of relatedLogs) {
+            for (const it of (log.items || [])) {
+              const p = products.find(prod => prod.id === it.product_id);
+              if (p && p.stock !== null && p.stock !== undefined) {
+                p.stock = Number(p.stock) + Number(it.qty || 0);
+                if (isCloudMode && sbClient) {
+                  try {
+                    const { error: stockErr } = await sbClient.from('products').update({ stock: p.stock }).eq('id', p.id);
+                    if (stockErr) throw stockErr;
+                  } catch (err) {
+                    console.error('재고 복구 서버 오류:', err);
+                  }
+                }
+              }
+            }
+            const lIdx = salesLogs.findIndex(l => l.id === log.id);
+            if (lIdx !== -1) {
+              salesLogs[lIdx] = { ...salesLogs[lIdx], is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason };
+            }
+            if (isCloudMode && sbClient) {
+              try {
+                const { error: updErr } = await sbClient
+                  .from('sales_logs')
+                  .update({ is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason })
+                  .eq('id', log.id);
+                if (updErr) throw updErr;
+              } catch (err) {
+                console.error('판매 로그 취소 서버 오류:', err);
+              }
+            }
+          }
+
+          // 마감 요약도 삭제 대신 취소 상태로 보존
+          const cIdx = dailyClosings.findIndex(c => c.id === closingId);
+          if (cIdx !== -1) {
+            dailyClosings[cIdx] = {
+              ...dailyClosings[cIdx],
+              is_cancelled: true,
+              cancelled_at: cancelledAt,
+              cancel_reason: cancelReason,
+              total_count: 0,
+              total_qty: 0,
+              total_amount: 0,
+              items_summary: []
+            };
+          }
 
           if (isCloudMode && sbClient) {
             try {
-              const { error } = await sbClient.from('daily_closings').delete().eq('id', closingId);
+              const { error } = await sbClient
+                .from('daily_closings')
+                .update({ is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason, total_count: 0, total_qty: 0, total_amount: 0, items_summary: [] })
+                .eq('id', closingId);
               if (error) throw error;
             } catch (err) {
-              console.error('마감 삭제 서버 오류:', err);
-              showToast('서버에서 마감 요약을 삭제하지 못했습니다.');
+              console.error('마감 취소 서버 오류:', err);
+              showToast('서버에서 마감 취소를 저장하지 못했습니다.');
             }
           } else {
+            saveLocalProducts();
+            saveLocalLogs();
             saveLocalClosings();
           }
 
-          renderSummary();
-          renderDailyClosings();
-          showToast('마감 요약 기록이 삭제되었습니다.');
+          renderAll();
+          showToast('마감 회차와 상세 판매 로그가 모두 취소 처리되었습니다.');
         },
-        '삭제'
+        '전체 취소',
+        { showReasonInput: true, reasonPlaceholder: '예: 마감 오기재, 전체 환불, 테스트 취소' }
       );
     }
 
@@ -1623,7 +1791,10 @@
       if (!container) return;
 
       if (countLabel) {
-        countLabel.textContent = `${salesLogs.length}건`;
+        const cancelledCount = salesLogs.filter(l => l.is_cancelled).length;
+        countLabel.textContent = cancelledCount > 0
+          ? `${salesLogs.length}건 (취소 ${cancelledCount}건)`
+          : `${salesLogs.length}건`;
       }
 
       if (salesLogs.length === 0) {
@@ -1632,25 +1803,31 @@
       }
 
       container.innerHTML = salesLogs.map(log => {
+        const isCancelled = !!log.is_cancelled;
         const itemsHtml = (log.items || []).map(it =>
-          `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">${escapeHtml(it.name)} × ${it.qty}</span>`
+          `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md ${isCancelled ? 'line-through opacity-60' : ''}">${escapeHtml(it.name)} × ${it.qty}</span>`
         ).join(' ');
 
         return `
-          <div class="p-4 flex items-start justify-between gap-3 hover:bg-slate-50/70 transition">
+          <div class="p-4 flex items-start justify-between gap-3 transition ${isCancelled ? 'bg-red-50/30 opacity-75' : 'hover:bg-slate-50/70'}">
             <div class="min-w-0 space-y-1.5">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] font-bold text-slate-400 tabular-nums">${formatDateTime(log.created_at)}</span>
                 <span class="text-[11px] font-semibold text-slate-500">총 ${log.total_qty}개</span>
+                ${isCancelled ? `<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">판매 취소됨</span>` : ''}
               </div>
               <div class="flex flex-wrap gap-1">${itemsHtml}</div>
+              ${isCancelled && log.cancel_reason ? `<p class="text-[11px] text-red-600/90 font-medium">취소 사유: ${escapeHtml(log.cancel_reason)}</p>` : ''}
             </div>
             <div class="flex flex-col items-end gap-1.5 shrink-0">
-              <p class="text-sm font-extrabold text-[#E34A42] tabular-nums">${formatMoney(log.total_amount)}</p>
-              <button type="button" onclick="requestCancelSale('${log.id}')"
-                class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
-                취소
-              </button>
+              <p class="text-sm font-extrabold tabular-nums ${isCancelled ? 'text-slate-400 line-through' : 'text-[#E34A42]'}">${formatMoney(log.total_amount)}</p>
+              ${isCancelled
+                ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-400">취소 완료</span>`
+                : `<button type="button" onclick="requestCancelSale('${log.id}')"
+                    class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
+                    취소
+                  </button>`
+              }
             </div>
           </div>
         `;
@@ -1699,10 +1876,12 @@
         return;
       }
       const rows = [
-        ['날짜', '종료시각', '비고', '판매건수', '총수량', '총판매액'],
+        ['날짜', '종료시각', '상태', '취소사유', '비고', '판매건수', '총수량', '총판매액'],
         ...dailyClosings.map(c => [
           c.date,
           formatDateTime(c.closed_at),
+          c.is_cancelled ? '취소됨' : '정상',
+          c.is_cancelled ? (c.cancel_reason || '') : '',
           c.note || '',
           c.total_count,
           c.total_qty,
@@ -1718,11 +1897,15 @@
         showToast('내보낼 판매 로그가 없습니다.');
         return;
       }
-      const rows = [['일시', '품목', '카테고리', '단가', '수량', '금액']];
+      const rows = [['일시', '상태', '취소사유', '품목', '카테고리', '단가', '수량', '금액']];
       salesLogs.forEach(log => {
+        const status = log.is_cancelled ? '취소됨' : '정상';
+        const reason = log.is_cancelled ? (log.cancel_reason || '') : '';
         (log.items || []).forEach(it => {
           rows.push([
             formatDateTime(log.created_at),
+            status,
+            reason,
             it.name,
             it.category || '',
             it.price,
