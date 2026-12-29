@@ -119,6 +119,7 @@
     }
     body[data-theme="dark"] #confirmModal .border-slate-200,
     body[data-theme="dark"] #closeDayModal .border-slate-200,
+    body[data-theme="dark"] #editClosingNoteModal .border-slate-200,
     body[data-theme="dark"] #settingsModal .border-slate-200 {
       border-color: rgba(255, 255, 255, 0.18) !important;
       color: #E2E8F0 !important;
@@ -458,6 +459,31 @@
         </button>
         <button type="button" onclick="confirmCloseDaySales()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
           판매 종료 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 마감 비고 수정 모달 -->
+  <div id="editClosingNoteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">마감 비고 수정</h3>
+        <button type="button" onclick="closeEditClosingNoteModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <input type="hidden" id="editClosingId" />
+      <div>
+        <label for="editClosingNoteInput" class="block text-xs font-semibold text-slate-700 mb-1">비고 내용</label>
+        <input type="text" id="editClosingNoteInput" placeholder="예: 1차 판매 종료, 예배 전 정산"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditClosingNote();}"
+          class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42]" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeEditClosingNoteModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">
+          취소
+        </button>
+        <button type="button" onclick="saveEditClosingNote()" class="px-4 py-2 rounded-xl bg-[#0D1B36] text-white text-xs font-bold hover:bg-[#1A315B]">
+          수정 저장
         </button>
       </div>
     </div>
@@ -1392,6 +1418,20 @@
       const totalQty = activeLogs.reduce((sum, l) => sum + Number(l.total_qty || 0), 0);
       const nowIso = new Date().toISOString();
 
+      // 마감 시점 품목별 판매 요약 집계
+      const itemMap = {};
+      activeLogs.forEach(log => {
+        (log.items || []).forEach(it => {
+          const key = it.name || '기타 품목';
+          if (!itemMap[key]) {
+            itemMap[key] = { name: key, qty: 0, amount: 0 };
+          }
+          itemMap[key].qty += Number(it.qty || 0);
+          itemMap[key].amount += Number(it.price || 0) * Number(it.qty || 0);
+        });
+      });
+      const items_summary = Object.values(itemMap).sort((a, b) => b.amount - a.amount || b.qty - a.qty);
+
       const closingRecord = {
         id: 'cls_' + Date.now(),
         date: getTodayDateString(),
@@ -1399,7 +1439,8 @@
         total_count: activeLogs.length,
         total_qty: totalQty,
         total_amount: totalAmount,
-        note
+        note,
+        items_summary
       };
 
       dailyClosings.unshift(closingRecord);
@@ -1428,29 +1469,152 @@
       const container = document.getElementById('dailyClosingsList');
       const countLabel = document.getElementById('closingCountLabel');
 
-      const uniqueDays = new Set(dailyClosings.map(c => c.date)).size;
-      countLabel.textContent = `${uniqueDays}일 · 총 ${dailyClosings.length}회`;
+      // 날짜별 그룹핑 (최신 날짜순 정렬)
+      const groupMap = {};
+      dailyClosings.forEach(c => {
+        const d = c.date || '기타';
+        if (!groupMap[d]) {
+          groupMap[d] = { date: d, totalAmount: 0, totalQty: 0, totalCount: 0, records: [] };
+        }
+        groupMap[d].totalAmount += Number(c.total_amount || 0);
+        groupMap[d].totalQty += Number(c.total_qty || 0);
+        groupMap[d].totalCount += Number(c.total_count || 0);
+        groupMap[d].records.push(c);
+      });
+      const groups = Object.values(groupMap).sort((a, b) => b.date.localeCompare(a.date));
 
-      if (dailyClosings.length === 0) {
+      countLabel.textContent = `${groups.length}일 · 총 ${dailyClosings.length}회`;
+
+      if (groups.length === 0) {
         container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">저장된 판매 종료(마감) 기록이 없습니다.</div>`;
         return;
       }
 
-      container.innerHTML = dailyClosings.map(c => `
-        <div class="p-4 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-extrabold text-[#0D1B36] tabular-nums">${escapeHtml(c.date)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(c.note || '마감')}</span>
+      container.innerHTML = groups.map((g, gIdx) => {
+        const recordsHtml = g.records.map(c => {
+          const itemsSummary = Array.isArray(c.items_summary) && c.items_summary.length > 0
+            ? `<div class="flex flex-wrap gap-1 mt-2">
+                ${c.items_summary.map(it => `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">${escapeHtml(it.name)} × ${it.qty}</span>`).join('')}
+              </div>`
+            : `<p class="text-[11px] text-slate-400 mt-1.5">상세 품목 요약 없음 (이전 저장 기록)</p>`;
+
+          return `
+            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-100 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(c.note || '마감')}</span>
+                    <span class="text-[11px] text-slate-400 tabular-nums">${formatDateTime(c.closed_at)} 종료</span>
+                  </div>
+                </div>
+                <div class="text-right shrink-0 tabular-nums">
+                  <p class="text-sm font-extrabold text-[#E34A42]">${formatMoney(c.total_amount)}</p>
+                  <p class="text-[10px] text-slate-500">${c.total_count}건 · ${c.total_qty}개</p>
+                </div>
+              </div>
+              ${itemsSummary}
+              <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-200/60">
+                <button type="button" onclick="openEditClosingNoteModal('${c.id}')"
+                  class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition">
+                  비고 수정
+                </button>
+                <button type="button" onclick="requestDeleteClosing('${c.id}')"
+                  class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
+                  삭제
+                </button>
+              </div>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">${formatDateTime(c.closed_at)} 종료</p>
-          </div>
-          <div class="text-right shrink-0 tabular-nums">
-            <p class="text-sm font-extrabold text-[#E34A42]">${formatMoney(c.total_amount)}</p>
-            <p class="text-[11px] text-slate-500">${c.total_count}건 · ${c.total_qty}개</p>
-          </div>
-        </div>
-      `).join('');
+          `;
+        }).join('');
+
+        return `
+          <details class="group" ${gIdx === 0 ? 'open' : ''}>
+            <summary class="list-none cursor-pointer px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sm font-extrabold text-[#0D1B36] tabular-nums">${escapeHtml(g.date)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">${g.records.length}회 마감</span>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <div class="text-right tabular-nums">
+                  <p class="text-sm font-extrabold text-[#E34A42]">${formatMoney(g.totalAmount)}</p>
+                  <p class="text-[11px] text-slate-500">${g.totalCount}건 · ${g.totalQty}개</p>
+                </div>
+                <span class="text-xs text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+              </div>
+            </summary>
+            <div class="px-4 pb-4 space-y-2.5">
+              ${recordsHtml}
+            </div>
+          </details>
+        `;
+      }).join('');
+    }
+
+    function openEditClosingNoteModal(closingId) {
+      const target = dailyClosings.find(c => c.id === closingId);
+      if (!target) return;
+      document.getElementById('editClosingId').value = target.id;
+      document.getElementById('editClosingNoteInput').value = target.note || '';
+      document.getElementById('editClosingNoteModal').classList.remove('hidden');
+      document.getElementById('editClosingNoteInput').focus();
+    }
+
+    function closeEditClosingNoteModal() {
+      document.getElementById('editClosingNoteModal').classList.add('hidden');
+    }
+
+    async function saveEditClosingNote() {
+      const id = document.getElementById('editClosingId').value;
+      const newNote = document.getElementById('editClosingNoteInput').value.trim() || '판매 종료';
+      const idx = dailyClosings.findIndex(c => c.id === id);
+      if (idx === -1) return;
+
+      dailyClosings[idx] = { ...dailyClosings[idx], note: newNote };
+
+      if (isCloudMode && sbClient) {
+        try {
+          const { error } = await sbClient.from('daily_closings').update({ note: newNote }).eq('id', id);
+          if (error) throw error;
+        } catch (err) {
+          console.error('마감 비고 수정 서버 오류:', err);
+          showToast('서버에 비고 수정을 저장하지 못했습니다.');
+        }
+      } else {
+        saveLocalClosings();
+      }
+
+      closeEditClosingNoteModal();
+      renderDailyClosings();
+      showToast('마감 비고가 수정되었습니다.');
+    }
+
+    function requestDeleteClosing(closingId) {
+      const target = dailyClosings.find(c => c.id === closingId);
+      if (!target) return;
+      openConfirmModal(
+        '마감 요약 삭제',
+        `${target.date} (${target.note || '마감'}) 요약 기록을 삭제하시겠습니까?\n상세 판매 로그는 그대로 유지됩니다.`,
+        async () => {
+          dailyClosings = dailyClosings.filter(c => c.id !== closingId);
+
+          if (isCloudMode && sbClient) {
+            try {
+              const { error } = await sbClient.from('daily_closings').delete().eq('id', closingId);
+              if (error) throw error;
+            } catch (err) {
+              console.error('마감 삭제 서버 오류:', err);
+              showToast('서버에서 마감 요약을 삭제하지 못했습니다.');
+            }
+          } else {
+            saveLocalClosings();
+          }
+
+          renderSummary();
+          renderDailyClosings();
+          showToast('마감 요약 기록이 삭제되었습니다.');
+        },
+        '삭제'
+      );
     }
 
     function renderSalesLogs() {
