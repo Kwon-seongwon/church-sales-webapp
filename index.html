@@ -4,33 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Apostles 스토어</title>
-  <!-- 홈 화면 추가 / 앱 아이콘 설정 (C3 라이트 미니멀 로고) -->
-  <meta name="apple-mobile-web-app-title" content="Apostles 스토어" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0D1B36" />
   <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
-  <!-- Tailwind CSS CDN -->
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Apostles 스토어" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Pretendard 웹폰트 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <!-- Supabase JS v2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
+    :root {
+      --bg-app: #F4F6FA;
+      --bg-card: #FFFFFF;
+      --bg-sub: #F1F5F9;
+      --text-main: #0D1B36;
+      --text-sub: #64748B;
+      --border-main: #E2E8F0;
+    }
+    body.theme-dark {
+      --bg-app: #0B1220;
+      --bg-card: #131E33;
+      --bg-sub: #1E293B;
+      --text-main: #F1F5F9;
+      --text-sub: #94A3B8;
+      --border-main: #2A3A57;
+    }
+    body.theme-warm {
+      --bg-app: #F9F7F3;
+      --bg-card: #FFFFFF;
+      --bg-sub: #F2EEE6;
+      --text-main: #0D1B36;
+      --text-sub: #6B6257;
+      --border-main: #E6DFD3;
+    }
     body {
-      -webkit-tap-highlight-color: transparent;
       font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
     }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
+    .app-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-main);
     }
-    input[type="number"] {
-      -moz-appearance: textfield;
+    .app-sub {
+      background-color: var(--bg-sub);
     }
-    /* 스크롤바 깔끔하게 숨김 */
+    .app-text-sub {
+      color: var(--text-sub);
+    }
+    .app-border {
+      border-color: var(--border-main);
+    }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -38,386 +62,171 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-
-    /* ==================== 테마 시스템 (light / dark / warm) ==================== */
-    /* 1. 웜 모드 (3번 테마: 따뜻한 아이보리 + 딥 네이비 + 코랄 레드) */
-    body[data-theme="warm"] {
-      background-color: #F9F7F3 !important;
-      color: #0D1B36 !important;
-    }
-    body[data-theme="warm"] header {
-      background-color: rgba(255, 255, 255, 0.92) !important;
-      border-color: #E8E2D5 !important;
-    }
-    body[data-theme="warm"] .bg-slate-100 {
-      background-color: #EFEAE0 !important;
-    }
-    body[data-theme="warm"] .bg-slate-50 {
-      background-color: #F9F7F3 !important;
-    }
-    body[data-theme="warm"] .border-slate-200,
-    body[data-theme="warm"] .border-slate-200\/80,
-    body[data-theme="warm"] .border-slate-100 {
-      border-color: #E8E2D5 !important;
-    }
-    body[data-theme="warm"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: #E8E2D5 !important;
-    }
-
-    /* 2. 다크 모드 (2번 테마: 딥 네이비 다크 + 코랄 레드 포인트) */
-    body[data-theme="dark"] {
-      background-color: #0D1B36 !important;
-      color: #F1F5F9 !important;
-    }
-    body[data-theme="dark"] header {
-      background-color: rgba(13, 27, 54, 0.92) !important;
-      border-color: rgba(255, 255, 255, 0.1) !important;
-    }
-    body[data-theme="dark"] .bg-white,
-    body[data-theme="dark"] .bg-white\/90 {
-      background-color: #162647 !important;
-    }
-    body[data-theme="dark"] .bg-slate-50,
-    body[data-theme="dark"] .bg-slate-100,
-    body[data-theme="dark"] .bg-slate-100\/70,
-    body[data-theme="dark"] .bg-\[\#F9F7F3\],
-    body[data-theme="dark"] .bg-\[\#F5EFE4\] {
-      background-color: #0F1F3D !important;
-    }
-    body[data-theme="dark"] .border-slate-200,
-    body[data-theme="dark"] .border-slate-200\/80,
-    body[data-theme="dark"] .border-slate-100,
-    body[data-theme="dark"] .border-slate-300 {
-      border-color: rgba(255, 255, 255, 0.12) !important;
-    }
-    body[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: rgba(255, 255, 255, 0.08) !important;
-    }
-    body[data-theme="dark"] .text-\[\#0D1B36\],
-    body[data-theme="dark"] .text-slate-900,
-    body[data-theme="dark"] .text-slate-800,
-    body[data-theme="dark"] .text-slate-700 {
-      color: #F1F5F9 !important;
-    }
-    body[data-theme="dark"] .text-slate-600,
-    body[data-theme="dark"] .text-slate-500,
-    body[data-theme="dark"] .text-\[\#5C5346\] {
-      color: #94A3B8 !important;
-    }
-    body[data-theme="dark"] .text-slate-400 {
-      color: #64748B !important;
-    }
-    body[data-theme="dark"] .bg-\[\#0D1B36\].rounded-3xl {
-      background-color: #162647 !important;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    body[data-theme="dark"] nav .bg-white {
-      background-color: #1E325C !important;
-      color: #FFFFFF !important;
-    }
-    body[data-theme="dark"] input[type="text"],
-    body[data-theme="dark"] input[type="number"] {
-      color: #F1F5F9 !important;
-      background-color: #0B172E !important;
-      border-color: rgba(255, 255, 255, 0.16) !important;
-    }
-    body[data-theme="dark"] input::placeholder {
-      color: #64748B !important;
-    }
-    body[data-theme="dark"] #confirmModal .border-slate-200,
-    body[data-theme="dark"] #closeDayModal .border-slate-200,
-    body[data-theme="dark"] #editClosingNoteModal .border-slate-200,
-    body[data-theme="dark"] #settingsModal .border-slate-200 {
-      border-color: rgba(255, 255, 255, 0.18) !important;
-      color: #E2E8F0 !important;
-    }
-    body[data-theme="dark"] .selected-card-tint {
-      background-color: rgba(227, 74, 66, 0.1) !important;
-    }
-    body[data-theme="warm"] .selected-card-tint {
-      background-color: #FFF8F7 !important;
-    }
-    .selected-card-tint {
-      background-color: #FFF9F8;
-    }
-    /* 모바일 하단 노치/홈 바 안전 영역 */
-    .safe-bottom-bar {
-      bottom: max(0.75rem, env(safe-area-inset-bottom));
-    }
-    body[data-theme="dark"] .hover\:bg-slate-50:hover,
-    body[data-theme="dark"] .hover\:bg-slate-50\/70:hover,
-    body[data-theme="dark"] .hover\:bg-slate-100:hover,
-    body[data-theme="dark"] .hover\:bg-slate-200:hover,
-    body[data-theme="dark"] .hover\:bg-\[\#FDFBF7\]:hover {
-      background-color: rgba(255, 255, 255, 0.08) !important;
-    }
-    body[data-theme="dark"] #batchBar > div {
-      background-color: rgba(15, 31, 61, 0.96) !important;
-      border-color: rgba(255, 255, 255, 0.18) !important;
-    }
-    body[data-theme="dark"] .bg-emerald-50 {
-      background-color: rgba(16, 185, 129, 0.18) !important;
-    }
-    body[data-theme="dark"] .bg-red-50 {
-      background-color: rgba(239, 68, 68, 0.18) !important;
-    }
-    body[data-theme="dark"] .bg-amber-50 {
-      background-color: rgba(245, 158, 11, 0.18) !important;
-    }
-    body[data-theme="dark"] .bg-blue-50 {
-      background-color: rgba(59, 130, 246, 0.18) !important;
-    }
-    body[data-theme="dark"] .bg-rose-50 {
-      background-color: rgba(227, 74, 66, 0.2) !important;
-    }
-
-    /* 테마 선택 버튼 미리보기 동그라미 색상 고정 (다크 모드 덮어쓰기 방지) */
-    .theme-dot-light {
-      background-color: #F4F6FA !important;
-      border-color: #0D1B36 !important;
-    }
-    .theme-dot-dark {
-      background-color: #0D1B36 !important;
-      border-color: #E34A42 !important;
-    }
-    .theme-dot-warm {
-      background-color: #F9F7F3 !important;
-      border-color: #E34A42 !important;
-    }
   </style>
 </head>
-<body class="bg-[#F4F6FA] text-[#0D1B36] min-h-screen pb-32 antialiased">
+<body class="min-h-screen pb-28 transition-colors duration-200">
 
-  <!-- 상단 헤더 & 탭 네비게이션 -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border-2 border-[#0D1B36]/15 shadow-sm shrink-0" aria-label="APOSTLES 회계팀 로고">
-          <svg width="29" height="29" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 9.5C12 8.1 13.1 7 14.5 7H33.5C34.9 7 36 8.1 36 9.5V40L32 37.2L28 40L24 37.2L20 40L16 37.2L12 40V9.5Z" stroke="#0D1B36" stroke-width="2.4" stroke-linejoin="round" fill="none" />
-            <path d="M22.2 13.2H26.1L29.2 27.5H25.2L24.5 24.3H20.3L19 27.5H15.5L22.2 13.2ZM21.4 21.5H24L23.2 17.6L21.4 21.5Z" fill="#0D1B36" />
-            <path d="M28.2 15C30 11.7 33.2 10.6 34.8 10.8C34.6 13.3 33 16.5 29.7 17.3C28.6 17.5 28 16.9 28.2 15Z" fill="#E34A42" />
-            <line x1="17" y1="31.5" x2="31" y2="31.5" stroke="#E34A42" stroke-width="2.2" stroke-linecap="round" />
-          </svg>
-        </span>
-        <div>
-          <h1 class="text-base font-extrabold tracking-tight leading-tight text-[#0D1B36]">Apostles 스토어</h1>
-          <p id="modeBadge" class="text-[11px] font-semibold text-emerald-700 leading-none mt-0.5">로컬 테스트 모드 (기기 저장)</p>
+  <!-- 상단 고정 헤더 -->
+  <header class="sticky top-0 z-30 app-card border-b backdrop-blur-md bg-opacity-95 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white border border-[#0D1B36]/15 shadow-sm flex items-center justify-center shrink-0">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 9.5C12 8.1 13.1 7 14.5 7H33.5C34.9 7 36 8.1 36 9.5V40L32 37.2L28 40L24 37.2L20 40L16 37.2L12 40V9.5Z" stroke="#0D1B36" stroke-width="2.6" stroke-linejoin="round" fill="none" />
+              <path d="M22.2 13.2H26.1L29.2 27.5H25.2L24.5 24.3H20.3L19 27.5H15.5L22.2 13.2ZM21.4 21.5H24L23.2 17.6L21.4 21.5Z" fill="#0D1B36" />
+              <path d="M28.2 15C30 11.7 33.2 10.6 34.8 10.8C34.6 13.3 33 16.5 29.7 17.3C28.6 17.5 28 16.9 28.2 15Z" fill="#E34A42" />
+              <line x1="17" y1="31.5" x2="31" y2="31.5" stroke="#E34A42" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold leading-tight truncate">Apostles 스토어</h1>
+            <p id="modeBadge" class="text-[11px] font-semibold text-emerald-700 leading-none mt-0.5 truncate">로컬 테스트 모드 (기기 저장)</p>
+          </div>
         </div>
+        <button type="button" onclick="openSettingsModal()"
+          class="px-3 py-1.5 rounded-xl app-sub text-xs font-bold hover:opacity-80 active:scale-95 transition shrink-0">
+          설정
+        </button>
       </div>
-      <button type="button" onclick="openSettingsModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0D1B36] active:scale-95 transition">
-        설정
-      </button>
-    </div>
 
-    <!-- 3개 화면 세그먼트 탭 전환 -->
-    <nav class="max-w-3xl mx-auto px-4 pb-2.5 pt-1" aria-label="화면 전환">
-      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-        <button type="button" onclick="switchTab('sales')" id="tab-sales" class="py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-[#E34A42] shadow-sm transition">
-          판매
-        </button>
-        <button type="button" onclick="switchTab('products')" id="tab-products" class="py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-[#0D1B36] transition">
-          품목 관리
-        </button>
-        <button type="button" onclick="switchTab('logs')" id="tab-logs" class="py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-[#0D1B36] transition">
-          판매 기록
-        </button>
-      </div>
-    </nav>
+      <!-- 상단 3탭 네비게이션 -->
+      <nav class="grid grid-cols-3 gap-1 app-sub p-1 rounded-xl text-xs sm:text-sm">
+        <button type="button" id="tabBtnSales" onclick="switchTab('sales')"
+          class="py-2 rounded-lg font-extrabold transition shadow-sm bg-white text-[#E34A42]">판매</button>
+        <button type="button" id="tabBtnProducts" onclick="switchTab('products')"
+          class="py-2 rounded-lg font-semibold app-text-sub transition">품목 관리</button>
+        <button type="button" id="tabBtnLogs" onclick="switchTab('logs')"
+          class="py-2 rounded-lg font-semibold app-text-sub transition">판매 기록</button>
+      </nav>
+    </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-4 space-y-4">
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- ==================== 1. 판매(메인) 화면 ==================== -->
-    <section id="view-sales" class="space-y-4">
-      <!-- 판매 요약창 (딥 네이비 강조 카드) -->
-      <div class="bg-[#0D1B36] rounded-3xl p-5 shadow-lg shadow-[#0D1B36]/15 text-white">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-xs font-bold text-slate-300 tracking-wide">판매 요약</h2>
-            <span id="todayDateLabel" class="text-xs text-slate-400 tabular-nums"></span>
-            <span id="closingStatusBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">마감 저장됨</span>
+    <!-- ==================== [1] 판매 탭 ==================== -->
+    <section id="viewSales" class="space-y-4">
+      <!-- 오늘의 판매 요약 카드 -->
+      <div class="bg-[#0D1B36] text-white rounded-3xl p-4 sm:p-5 shadow-lg shadow-[#0D1B36]/15">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300">판매 요약</span>
+            <span id="todayDateLabel" class="text-[11px] font-semibold text-rose-200"></span>
           </div>
-          <button type="button" onclick="closeDaySales()" class="px-3.5 py-1.5 rounded-xl bg-[#E34A42] text-white text-xs font-extrabold hover:bg-[#d13f37] active:scale-95 transition shrink-0 shadow-sm shadow-[#E34A42]/30">
+          <button type="button" onclick="openCloseDayModal()"
+            class="px-3 py-1.5 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-xs font-extrabold active:scale-95 transition">
             판매 종료
           </button>
         </div>
-        <div class="grid grid-cols-3 gap-2.5 text-center">
-          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-            <p class="text-[11px] text-rose-200 font-medium">총 판매액</p>
-            <p id="summaryAmount" class="text-base sm:text-xl font-extrabold text-white mt-0.5 tabular-nums tracking-tight">0원</p>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-white/10 rounded-2xl py-3 px-2">
+            <p class="text-[11px] text-rose-200 font-semibold">총 판매액</p>
+            <p id="summaryAmount" class="text-base sm:text-xl font-extrabold mt-0.5 tabular-nums">0원</p>
           </div>
-          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-            <p class="text-[11px] text-slate-300 font-medium">판매 수량</p>
-            <p id="summaryQty" class="text-base sm:text-xl font-extrabold text-white mt-0.5 tabular-nums tracking-tight">0개</p>
+          <div class="bg-white/10 rounded-2xl py-3 px-2">
+            <p class="text-[11px] text-slate-300 font-semibold">판매 수량</p>
+            <p id="summaryQty" class="text-base sm:text-xl font-extrabold mt-0.5 tabular-nums">0개</p>
           </div>
-          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-            <p class="text-[11px] text-slate-300 font-medium">판매 건수</p>
-            <p id="summaryCount" class="text-base sm:text-xl font-extrabold text-white mt-0.5 tabular-nums tracking-tight">0건</p>
+          <div class="bg-white/10 rounded-2xl py-3 px-2">
+            <p class="text-[11px] text-slate-300 font-semibold">판매 건수</p>
+            <p id="summaryCount" class="text-base sm:text-xl font-extrabold mt-0.5 tabular-nums">0건</p>
           </div>
         </div>
       </div>
 
       <!-- 카테고리 필터 -->
-      <div id="categoryFilter" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+      <div id="categoryFilter" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
 
-      <!-- 품목 검색 & 품절 숨기기 -->
+      <!-- 검색 & 품절 숨기기 -->
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <input type="text" id="salesSearchInput" oninput="renderSalesGrid()"
+            placeholder="품목명 또는 카테고리 검색..."
+            class="w-full pl-9 pr-3 py-2.5 rounded-xl app-card border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+          <svg class="w-4 h-4 app-text-sub absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="salesSearchInput" oninput="handleSearchInput(this.value)" placeholder="품목명 또는 카테고리 검색..."
-            class="w-full pl-9 pr-8 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42]" />
-          <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm leading-none">&times;</button>
         </div>
         <button type="button" id="hideSoldOutBtn" onclick="toggleHideSoldOut()"
-          class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 shrink-0 transition whitespace-nowrap">
+          class="px-3 py-2.5 rounded-xl app-card border text-xs font-bold whitespace-nowrap shrink-0 transition">
           품절 숨기기
         </button>
       </div>
 
-      <!-- 판매 품목 목록 -->
-      <div id="salesProductList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      <!-- 품목 카드 그리드 -->
+      <div id="salesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
 
-    <!-- ==================== 2. 품목 관리 화면 ==================== -->
-    <section id="view-products" class="hidden space-y-4">
-      <!-- 품목 추가/수정 폼 -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h2 id="productFormTitle" class="text-sm font-bold text-[#0D1B36]">새 품목 등록</h2>
-          <button type="button" id="cancelEditBtn" onclick="resetProductForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-[#0D1B36]">
-            수정 취소
-          </button>
-        </div>
-        <form id="productForm" onsubmit="handleSaveProduct(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input type="hidden" id="editProductId" />
-          <div>
-            <label for="inputName" class="block text-xs font-semibold text-slate-600 mb-1">품명 *</label>
-            <input type="text" id="inputName" required placeholder="예: 주일 말씀 노트"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42]" />
-          </div>
-          <div>
-            <label for="inputCategory" class="block text-xs font-semibold text-slate-600 mb-1">카테고리 *</label>
-            <input type="text" id="inputCategory" required placeholder="예: 도서/문구, 카페, 바자회"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42]" />
-          </div>
-          <div>
-            <label for="inputPrice" class="block text-xs font-semibold text-slate-600 mb-1">가격 (원) *</label>
-            <input type="number" id="inputPrice" required min="0" step="100" placeholder="예: 5000"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42] tabular-nums" />
-          </div>
-          <div>
-            <label for="inputInitialStock" class="block text-xs font-semibold text-slate-600 mb-1">최초 수량 (선택)</label>
-            <input type="number" id="inputInitialStock" min="0" step="1" placeholder="비워두면 재고 제한 없음"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42] tabular-nums" />
-          </div>
-          <div id="currentStockField" class="hidden">
-            <label for="inputCurrentStock" class="block text-xs font-semibold text-slate-600 mb-1">현재 남은 재고 (선택)</label>
-            <input type="number" id="inputCurrentStock" min="0" step="1" placeholder="비워두면 재고 제한 없음"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42] tabular-nums" />
-          </div>
-          <div class="sm:col-span-2 flex justify-end pt-1">
-            <button type="submit" id="saveProductBtn"
-              class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0D1B36] text-white text-sm font-bold hover:bg-[#1A315B] active:scale-95 transition">
-              품목 추가하기
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- 등록된 품목 목록 (모바일/PC 카드형) -->
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-[#0D1B36]">판매 중인 품목 목록</h2>
-          <span class="text-[11px] text-slate-400">삭제해도 기존 기록 보존</span>
-        </div>
-        <div id="manageProductList" class="divide-y divide-slate-100"></div>
-      </div>
-    </section>
-
-    <!-- ==================== 3. 판매 기록 화면 ==================== -->
-    <section id="view-logs" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <!-- ==================== [2] 품목 관리 탭 ==================== -->
+    <section id="viewProducts" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-bold text-[#0D1B36]">판매 기록</h2>
-          <p class="text-xs text-slate-500 mt-0.5">일자별 판매 종료 요약과 시간순 확정 로그를 함께 확인합니다.</p>
+          <h2 class="text-base font-extrabold">등록된 품목 관리</h2>
+          <p class="text-xs app-text-sub mt-0.5">품목을 삭제해도 과거 판매 기록은 안전하게 유지됩니다.</p>
         </div>
-        <div class="grid grid-cols-3 sm:flex gap-1.5 sm:gap-2 w-full sm:w-auto">
-          <button type="button" onclick="exportClosingsCSV()" class="px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#0D1B36] text-white text-[11px] sm:text-xs font-bold hover:bg-[#1A315B] active:scale-95 transition whitespace-nowrap">
+        <button type="button" onclick="openProductModal()"
+          class="px-4 py-2.5 rounded-xl bg-[#0D1B36] text-white text-xs font-extrabold hover:opacity-90 active:scale-95 transition">
+          + 품목 추가
+        </button>
+      </div>
+      <div id="productManageList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== [3] 판매 기록 탭 ==================== -->
+    <section id="viewLogs" class="hidden space-y-4">
+      <!-- CSV 내보내기 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 app-card border rounded-2xl p-3.5">
+        <div>
+          <h2 class="text-sm font-extrabold">판매 정산 &amp; CSV 다운로드</h2>
+          <p class="text-[11px] app-text-sub">엑셀에서 바로 열리는 UTF-8(BOM) CSV 파일로 저장됩니다.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportClosingsCSV()"
+            class="px-3 py-2 rounded-xl bg-[#0D1B36] text-white text-xs font-bold hover:opacity-90 active:scale-95 transition">
             마감 CSV
           </button>
-          <button type="button" onclick="exportCSV()" class="px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-600 text-white text-[11px] sm:text-xs font-bold hover:bg-emerald-700 active:scale-95 transition whitespace-nowrap">
+          <button type="button" onclick="exportSalesLogsCSV()"
+            class="px-3 py-2 rounded-xl app-sub text-xs font-bold hover:opacity-80 active:scale-95 transition">
             상세 CSV
           </button>
-          <button type="button" onclick="requestClearLocalLogs()" id="clearLogsBtn" class="px-2 sm:px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap">
-            기록 초기화
-          </button>
         </div>
       </div>
 
-      <!-- 일자별 판매 종료 요약 -->
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-sm font-bold text-[#0D1B36]">일자별 마감 요약</h3>
-          <span id="closingCountLabel" class="text-xs text-slate-400">0일 · 총 0회</span>
+      <!-- 일자별 마감 요약 -->
+      <div class="app-card border rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b app-border flex items-center justify-between">
+          <h3 class="text-sm font-extrabold">일자별 마감 요약</h3>
+          <span id="closingCountBadge" class="text-xs app-text-sub font-semibold">0회</span>
         </div>
-        <div id="dailyClosingsList" class="divide-y divide-slate-100"></div>
+        <div id="closingList" class="p-3.5 space-y-2.5"></div>
       </div>
 
-      <!-- 품목별 판매 통계 -->
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-[#0D1B36]">품목별 판매 통계</h3>
-          <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
-            <button type="button" id="statScope-session" onclick="setStatScope('session')"
-              class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-[#E34A42] shadow-sm transition">
-              현재 세션
-            </button>
-            <button type="button" id="statScope-all" onclick="setStatScope('all')"
-              class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-[#0D1B36] transition">
-              전체 기록
-            </button>
-          </div>
+      <!-- 상세 판매 로그 -->
+      <div class="app-card border rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b app-border flex items-center justify-between">
+          <h3 class="text-sm font-extrabold">상세 판매 로그</h3>
+          <span id="logCountBadge" class="text-xs app-text-sub font-semibold">0건</span>
         </div>
-        <div id="productStatsList" class="divide-y divide-slate-100"></div>
+        <div id="salesLogList" class="divide-y divide-slate-100"></div>
       </div>
-
-      <!-- 시간순 상세 판매 로그 (접기/펼치기) -->
-      <details class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm group">
-        <summary class="list-none cursor-pointer px-4 py-3 flex items-center justify-between hover:bg-slate-50 transition">
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-bold text-[#0D1B36]">상세 판매 로그 (시간순)</h3>
-            <span id="logCountLabel" class="text-xs text-slate-400">0건</span>
-          </div>
-          <div class="flex items-center gap-2 text-xs text-slate-400">
-            <span class="group-open:hidden">펼쳐 보기 ▾</span>
-            <span class="hidden group-open:inline">접기 ▴</span>
-          </div>
-        </summary>
-        <div id="salesLogList" class="border-t border-slate-100 divide-y divide-slate-100"></div>
-      </details>
     </section>
-
   </main>
 
-  <!-- 하단 고정 플로팅 일괄 판매 확정 바 -->
-  <div id="batchBar" class="hidden fixed safe-bottom-bar left-3 right-3 z-40">
-    <div class="max-w-3xl mx-auto bg-[#0D1B36]/95 backdrop-blur-md text-white rounded-2xl px-3.5 sm:px-4 py-3 sm:py-3.5 shadow-2xl shadow-[#0D1B36]/25 border border-white/10 flex items-center justify-between gap-2.5">
+  <!-- 하단 일괄 판매 확정 플로팅 바 -->
+  <div id="batchBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-3xl z-40">
+    <div class="bg-[#0D1B36] text-white rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <p class="text-[11px] text-slate-300 font-medium truncate">
-          선택 <span id="batchItemCount" class="font-bold text-white">0</span>종 ·
-          총 <span id="batchTotalQty" class="font-bold text-white">0</span>개
-        </p>
-        <p id="batchTotalAmount" class="text-base sm:text-lg font-extrabold text-white leading-tight tabular-nums tracking-tight">0원</p>
+        <p id="batchSummaryText" class="text-xs text-slate-300 font-semibold truncate">선택 0종 · 총 0개</p>
+        <p id="batchTotalAmount" class="text-lg font-extrabold tabular-nums leading-tight">0원</p>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button type="button" onclick="resetSelectedQty()" class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 active:scale-95 transition whitespace-nowrap">
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="clearSelectedQty()"
+          class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
           초기화
         </button>
-        <button type="button" onclick="confirmBatchSales()" class="px-4 sm:px-5 py-2.5 rounded-xl bg-[#E34A42] text-white text-xs sm:text-sm font-extrabold hover:bg-[#d13f37] active:scale-95 transition shadow-md shadow-[#E34A42]/30 whitespace-nowrap">
+        <button type="button" id="confirmSaleBtn" onclick="confirmBatchSales()"
+          class="px-4 py-2.5 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-sm font-extrabold active:scale-95 transition">
           판매 확정
         </button>
       </div>
@@ -425,185 +234,203 @@
   </div>
 
   <!-- 토스트 알림 -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#0D1B36] text-white text-xs font-semibold shadow-lg whitespace-nowrap"></div>
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0D1B36] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
 
-  <!-- 확인 모달 (브라우저 confirm 대체) -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
-      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">확인</h3>
-      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
-      <div id="confirmReasonWrap" class="hidden space-y-1">
-        <label for="confirmReasonInput" class="block text-xs font-semibold text-slate-700">취소 사유 (선택)</label>
-        <input type="text" id="confirmReasonInput" placeholder="예: 입력 실수, 단순 변심, 중복 결제"
-          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">
-          취소
-        </button>
-        <button type="button" id="confirmActionBtn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700">
-          확인
-        </button>
-      </div>
-    </div>
-  </div>
+  <!-- ==================== 모달들 ==================== -->
 
-  <!-- 판매 종료(비고 입력) 모달 -->
-  <div id="closeDayModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
+  <!-- 1. 설정 모달 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">판매 종료 및 마감 저장</h3>
-        <button type="button" onclick="closeDayModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
-      </div>
-      <div class="bg-slate-50 rounded-xl p-3 text-xs text-slate-600 space-y-1">
-        <p>현재 집계된 <strong id="closeModalSummaryText" class="text-slate-900">0건 · 0개 · 0원</strong>을 저장합니다.</p>
-        <p class="text-[11px] text-slate-400">종료 후 판매 창의 '판매 요약'은 0으로 초기화되어 다음 판매부터 새로 집계됩니다.</p>
-      </div>
-      <div>
-        <label for="closeNoteInput" class="block text-xs font-semibold text-slate-700 mb-1">비고 (종료 사유)</label>
-        <input type="text" id="closeNoteInput" placeholder="예: 1차 판매 종료, 예배 전 판매 종료, 테스트"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();confirmCloseDaySales();}"
-          class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" onclick="closeDayModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">
-          취소
-        </button>
-        <button type="button" onclick="confirmCloseDaySales()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
-          판매 종료 저장
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 마감 비고 수정 모달 -->
-  <div id="editClosingNoteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">마감 비고 수정</h3>
-        <button type="button" onclick="closeEditClosingNoteModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
-      </div>
-      <input type="hidden" id="editClosingId" />
-      <div>
-        <label for="editClosingNoteInput" class="block text-xs font-semibold text-slate-700 mb-1">비고 내용</label>
-        <input type="text" id="editClosingNoteInput" placeholder="예: 1차 판매 종료, 예배 전 정산"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditClosingNote();}"
-          class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40 focus:border-[#E34A42]" />
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" onclick="closeEditClosingNoteModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">
-          취소
-        </button>
-        <button type="button" onclick="saveEditClosingNote()" class="px-4 py-2 rounded-xl bg-[#0D1B36] text-white text-xs font-bold hover:bg-[#1A315B]">
-          수정 저장
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Supabase 연동 설정 모달 -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">설정</h3>
-        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+        <h3 class="text-base font-extrabold">설정</h3>
+        <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
       </div>
 
-      <!-- 화면 테마 선택 -->
-      <div class="space-y-2 pb-3 border-b border-slate-100">
-        <p class="text-xs font-bold text-slate-700">화면 테마</p>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" id="themeBtn-light" onclick="setTheme('light')"
-            class="theme-option-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
-            <span class="theme-dot-light w-4 h-4 rounded-full border-2"></span>
-            라이트 (기본)
-          </button>
-          <button type="button" id="themeBtn-dark" onclick="setTheme('dark')"
-            class="theme-option-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
-            <span class="theme-dot-dark w-4 h-4 rounded-full border-2"></span>
-            다크 모드
-          </button>
-          <button type="button" id="themeBtn-warm" onclick="setTheme('warm')"
-            class="theme-option-btn py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition">
-            <span class="theme-dot-warm w-4 h-4 rounded-full border-2"></span>
-            웜 모드
-          </button>
-        </div>
-      </div>
-
+      <!-- 화면 테마 -->
       <div class="space-y-2">
-        <p class="text-xs font-bold text-slate-700">Supabase 실시간 DB 연동</p>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          비워두면 <b>로컬 테스트 모드(현재 기기 저장)</b>로 동작합니다.<br/>
-          Project URL과 Anon Key를 입력하면 5명 동시 접속 실시간 동기화 모드로 전환됩니다.
-        </p>
-      </div>
-      <div class="space-y-3">
-        <div>
-          <label for="cfgUrl" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
-          <input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div>
-          <label for="cfgKey" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
-          <input type="text" id="cfgKey" placeholder="eyJhbGciOi..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <label class="text-xs font-bold app-text-sub">화면 테마</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setTheme('light')" id="themeBtnLight" class="py-2 rounded-xl border text-xs font-bold">라이트</button>
+          <button type="button" onclick="setTheme('dark')" id="themeBtnDark" class="py-2 rounded-xl border text-xs font-bold">다크 모드</button>
+          <button type="button" onclick="setTheme('warm')" id="themeBtnWarm" class="py-2 rounded-xl border text-xs font-bold">웜 모드</button>
         </div>
       </div>
-      <div class="flex justify-between items-center pt-2">
-        <button type="button" onclick="disconnectSupabase()" class="text-xs font-semibold text-red-500 hover:underline">
-          로컬 모드로 전환
-        </button>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">
-            닫기
-          </button>
-          <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">
-            저장 및 연결
-          </button>
+
+      <!-- Supabase 연동 -->
+      <div class="space-y-2.5 pt-2 border-t app-border">
+        <div>
+          <p class="text-xs font-extrabold">Supabase 실시간 DB 연동</p>
+          <p class="text-[11px] app-text-sub mt-0.5">Project URL과 Publishable(Anon) Key를 입력하면 여러 기기에서 실시간으로 자동 동기화됩니다.</p>
         </div>
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold">Supabase Project URL</label>
+          <input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co"
+            class="w-full px-3 py-2 rounded-xl app-sub border app-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold">Supabase Anon Public Key (Publishable key)</label>
+          <input type="text" id="sbKeyInput" placeholder="sb_publishable_... 또는 eyJ..."
+            class="w-full px-3 py-2 rounded-xl app-sub border app-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="switchToLocalMode()"
+          class="text-xs font-bold text-red-500 hover:underline">로컬 모드로 전환</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('settingsModal')"
+            class="px-4 py-2 rounded-xl app-sub text-xs font-bold">닫기</button>
+          <button type="button" onclick="saveSupabaseConfig()"
+            class="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-extrabold hover:opacity-90 active:scale-95 transition">저장 및 연결</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 품목 추가/수정 모달 -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="productModalTitle" class="text-base font-extrabold">품목 추가</h3>
+        <button type="button" onclick="closeModal('productModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
+      </div>
+      <form onsubmit="handleSaveProduct(event)" class="space-y-3">
+        <input type="hidden" id="prodIdInput" />
+        <div class="space-y-1">
+          <label class="text-xs font-bold">품목명 *</label>
+          <input type="text" id="prodNameInput" required placeholder="예: 주일 말씀 노트"
+            class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-bold">카테고리 *</label>
+            <input type="text" id="prodCategoryInput" required placeholder="예: 도서/문구"
+              class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-bold">가격 (원) *</label>
+            <input type="number" id="prodPriceInput" required min="0" step="100" placeholder="5000"
+              class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="text-xs font-bold">최초 수량 (비우면 무제한)</label>
+            <input type="number" id="prodInitialStockInput" min="0" placeholder="예: 50"
+              class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-bold">현재 남은 재고</label>
+            <input type="number" id="prodStockInput" min="0" placeholder="예: 50"
+              class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('productModal')"
+            class="px-4 py-2.5 rounded-xl app-sub text-xs font-bold">취소</button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#0D1B36] text-white text-xs font-extrabold hover:opacity-90 active:scale-95 transition">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. 판매 종료(마감) 모달 -->
+  <div id="closeDayModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">판매 종료 및 마감 저장</h3>
+        <button type="button" onclick="closeModal('closeDayModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
+      </div>
+      <div id="closeDaySummaryBox" class="app-sub rounded-2xl p-3.5 text-xs space-y-1"></div>
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold">마감 메모 (예: 1부 예배 종료)</label>
+        <input type="text" id="closeDayNoteInput" placeholder="예: 주일 1차 판매 종료"
+          class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('closeDayModal')"
+          class="px-4 py-2.5 rounded-xl app-sub text-xs font-bold">취소</button>
+        <button type="button" onclick="confirmCloseDaySales()"
+          class="px-5 py-2.5 rounded-xl bg-[#E34A42] text-white text-xs font-extrabold hover:bg-[#d13f37] active:scale-95 transition">마감 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 취소 사유 입력 모달 (alert/confirm 대체) -->
+  <div id="cancelReasonModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="cancelModalTitle" class="text-base font-extrabold text-red-600">취소 확인</h3>
+        <button type="button" onclick="closeModal('cancelReasonModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
+      </div>
+      <p id="cancelModalDesc" class="text-xs app-text-sub leading-relaxed"></p>
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold">취소 사유 (선택)</label>
+        <input type="text" id="cancelReasonInput" placeholder="예: 수량 오입력"
+          class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-400/40" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('cancelReasonModal')"
+          class="px-4 py-2.5 rounded-xl app-sub text-xs font-bold">닫기</button>
+        <button type="button" id="cancelModalConfirmBtn"
+          class="px-5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold hover:bg-red-700 active:scale-95 transition">취소 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 품목 삭제 확인 모달 -->
+  <div id="deleteProductModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-extrabold">품목 삭제</h3>
+      <p id="deleteProductDesc" class="text-xs app-text-sub leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('deleteProductModal')"
+          class="px-4 py-2 rounded-xl app-sub text-xs font-bold">취소</button>
+        <button type="button" id="confirmDeleteProductBtn"
+          class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-extrabold">삭제</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ==================== 상태 관리 ====================
+    // ==================== 상태 및 상수 ====================
     const STORAGE_KEYS = {
-      products: 'church_sales_products_v2',
-      logs: 'church_sales_logs_v2',
-      closings: 'church_sales_closings_v1',
-      lastResetAt: 'church_sales_last_reset_at_v1',
-      theme: 'church_sales_theme_v1',
-      sbUrl: 'church_sales_sb_url',
-      sbKey: 'church_sales_sb_key'
+      products: 'apostles_store_products',
+      salesLogs: 'apostles_store_sales_logs',
+      dailyClosings: 'apostles_store_daily_closings',
+      lastResetAt: 'apostles_store_last_reset_at',
+      theme: 'apostles_store_theme',
+      sbUrl: 'apostles_store_sb_url',
+      sbKey: 'apostles_store_sb_key'
     };
 
-    const LOW_STOCK_THRESHOLD = 5;
+    const DEFAULT_PRODUCTS = [
+      { id: 'p_default_1', name: '주일 말씀 노트', category: '도서/문구', price: 5000, initialStock: null, stock: null },
+      { id: 'p_default_2', name: '아메리카노 티켓', category: '카페', price: 3000, initialStock: null, stock: null },
+      { id: 'p_default_3', name: '바자회 텀블러', category: '바자회', price: 12000, initialStock: null, stock: null },
+      { id: 'p_default_4', name: '사랑의 헌금 봉투', category: '도서/문구', price: 1000, initialStock: null, stock: null }
+    ];
 
     let products = [];
     let salesLogs = [];
     let dailyClosings = [];
-    let selectedQty = {}; // { productId: quantity }
+    let selectedQty = {};
     let selectedCategory = '전체';
-    let searchQuery = '';
     let hideSoldOut = false;
-    let statScope = 'session'; // 'session' | 'all'
     let lastResetAt = null;
     let sbClient = null;
+    let realtimeChannel = null;
+    let realtimeDebounceTimer = null;
     let isCloudMode = false;
-    let confirmCallback = null;
-
-    // 기본 샘플 품목 (로컬 첫 실행 시)
-    const DEFAULT_PRODUCTS = [
-      { id: 'p1', name: '아메리카노 (ICE)', category: '카페', price: 2500, initialStock: 50, stock: 50 },
-      { id: 'p2', name: '아메리카노 (HOT)', category: '카페', price: 2000, initialStock: 40, stock: 40 },
-      { id: 'p3', name: '말씀 노트 (A5)', category: '도서/문구', price: 5000, initialStock: 20, stock: 20 },
-      { id: 'p4', name: 'APOSTLES 볼펜', category: '도서/문구', price: 1500, initialStock: 30, stock: 30 },
-      { id: 'p5', name: '수제 쿠키 세트', category: '바자회', price: 4000, initialStock: 4, stock: 4 },
-      { id: 'p6', name: '기부 스티커 팩', category: '바자회', price: 3000, initialStock: null, stock: null }
-    ];
+    let pendingCancelAction = null;
+    let pendingDeleteProductId = null;
 
     // ==================== 유틸리티 ====================
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
     function formatMoney(num) {
       return Number(num || 0).toLocaleString('ko-KR') + '원';
     }
@@ -619,272 +446,246 @@
 
     function getTodayDateString() {
       const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}.${m}.${day}`;
     }
 
-    function formatDateTime(isoStr) {
-      const d = new Date(isoStr);
-      if (isNaN(d.getTime())) return isoStr;
-      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    function formatDateTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}.${m}.${day} ${hh}:${mm}`;
     }
 
+    let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
-      if (!el) return;
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        el.classList.add('hidden');
-      }, 2400);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
-    function openConfirmModal(title, message, onConfirm, actionLabel = '확인', options = {}) {
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      const reasonWrap = document.getElementById('confirmReasonWrap');
-      const reasonInput = document.getElementById('confirmReasonInput');
-      if (options.showReasonInput) {
-        reasonWrap.classList.remove('hidden');
-        reasonInput.value = '';
-        reasonInput.placeholder = options.reasonPlaceholder || '예: 입력 실수, 단순 변심, 중복 결제';
-      } else {
-        reasonWrap.classList.add('hidden');
-        reasonInput.value = '';
-      }
-      const btn = document.getElementById('confirmActionBtn');
-      btn.textContent = actionLabel;
-      confirmCallback = onConfirm;
-      btn.onclick = () => {
-        const cb = confirmCallback;
-        const reasonValue = options.showReasonInput ? reasonInput.value.trim() : '';
-        closeConfirmModal();
-        if (typeof cb === 'function') cb(reasonValue);
-      };
-      document.getElementById('confirmModal').classList.remove('hidden');
-      if (options.showReasonInput) {
-        setTimeout(() => reasonInput.focus(), 50);
-      }
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
     }
 
-    function closeConfirmModal() {
-      document.getElementById('confirmModal').classList.add('hidden');
-      document.getElementById('confirmReasonWrap').classList.add('hidden');
-      document.getElementById('confirmReasonInput').value = '';
-      confirmCallback = null;
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
     }
 
-    // ==================== 초기화 및 DB 연동 ====================
+    // ==================== 테마 설정 ====================
+    function setTheme(theme) {
+      document.body.classList.remove('theme-dark', 'theme-warm');
+      if (theme === 'dark') document.body.classList.add('theme-dark');
+      if (theme === 'warm') document.body.classList.add('theme-warm');
+      localStorage.setItem(STORAGE_KEYS.theme, theme);
+
+      ['Light', 'Dark', 'Warm'].forEach(t => {
+        const btn = document.getElementById('themeBtn' + t);
+        if (!btn) return;
+        const active = theme === t.toLowerCase();
+        btn.className = active
+          ? 'py-2 rounded-xl border-2 border-[#E34A42] text-xs font-extrabold'
+          : 'py-2 rounded-xl border app-border text-xs font-bold app-text-sub';
+      });
+    }
+
+    // ==================== 초기화 및 Supabase 연동 ====================
     async function initApp() {
       const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
-      applyTheme(savedTheme);
+      setTheme(savedTheme);
+      document.getElementById('todayDateLabel').textContent = getTodayDateString();
 
-      const today = new Date();
-      document.getElementById('todayDateLabel').textContent =
-        `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+      // 기존 실시간 채널 정리 (재연결 시 중복 방지)
+      if (realtimeChannel && sbClient) {
+        try {
+          sbClient.removeChannel(realtimeChannel);
+        } catch (e) {}
+        realtimeChannel = null;
+      }
 
-      const sbUrl = localStorage.getItem(STORAGE_KEYS.sbUrl);
-      const sbKey = localStorage.getItem(STORAGE_KEYS.sbKey);
+      const sbUrl = (localStorage.getItem(STORAGE_KEYS.sbUrl) || '').trim().replace(/\/+$/, '');
+      const sbKey = (localStorage.getItem(STORAGE_KEYS.sbKey) || '').trim();
 
       if (sbUrl && sbKey && window.supabase) {
         try {
           sbClient = window.supabase.createClient(sbUrl, sbKey);
-          isCloudMode = true;
           await loadCloudData();
+          isCloudMode = true;
+          updateModeBadge();
+          subscribeRealtime();
+          renderAll();
+          return;
         } catch (err) {
           console.error('Supabase 연결 실패, 로컬 모드로 전환:', err);
           isCloudMode = false;
           sbClient = null;
-          loadLocalData();
-          showToast('서버 연결에 실패해 로컬 모드로 실행합니다.');
         }
-      } else {
-        isCloudMode = false;
-        loadLocalData();
       }
 
+      isCloudMode = false;
+      loadLocalData();
       updateModeBadge();
       renderAll();
     }
 
     function updateModeBadge() {
       const badge = document.getElementById('modeBadge');
-      if (!badge) return;
       if (isCloudMode) {
         badge.textContent = '실시간 서버 동기화 모드 (Supabase)';
-        badge.className = 'text-[11px] font-semibold text-blue-600 leading-none mt-0.5';
+        badge.className = 'text-[11px] font-bold text-blue-600 leading-none mt-0.5 truncate';
       } else {
         badge.textContent = '로컬 테스트 모드 (기기 저장)';
-        badge.className = 'text-[11px] font-semibold text-emerald-700 leading-none mt-0.5';
+        badge.className = 'text-[11px] font-semibold text-emerald-700 leading-none mt-0.5 truncate';
       }
     }
 
-    // 현재 집계 대상 로그 (마지막 판매 종료 이후, 취소 건 제외)
-    function getActiveSessionLogs() {
-      const validLogs = salesLogs.filter(log => !log.is_cancelled);
-      if (!lastResetAt) return validLogs;
-      const resetTime = new Date(lastResetAt).getTime();
-      return validLogs.filter(log => new Date(log.created_at).getTime() > resetTime);
+    function subscribeRealtime() {
+      if (!sbClient || !isCloudMode) return;
+      if (realtimeChannel) {
+        try { sbClient.removeChannel(realtimeChannel); } catch (e) {}
+      }
+
+      realtimeChannel = sbClient
+        .channel('apostles-store-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, scheduleRealtimeRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_logs' }, scheduleRealtimeRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_closings' }, scheduleRealtimeRefresh)
+        .subscribe();
     }
 
-    // 특정 마감 회차에 속한 로그들을 기준으로 마감 요약 수치를 재계산
-    async function recalculateClosing(closingId) {
-      if (!closingId) return;
-      const idx = dailyClosings.findIndex(c => c.id === closingId);
-      if (idx === -1) return;
-
-      const closing = dailyClosings[idx];
-      const relatedLogs = salesLogs.filter(l => l.closing_id === closingId);
-      const validLogs = relatedLogs.filter(l => !l.is_cancelled);
-
-      const total_count = validLogs.length;
-      const total_qty = validLogs.reduce((sum, l) => sum + Number(l.total_qty || 0), 0);
-      const total_amount = validLogs.reduce((sum, l) => sum + Number(l.total_amount || 0), 0);
-
-      const itemMap = {};
-      validLogs.forEach(log => {
-        (log.items || []).forEach(it => {
-          const key = it.name || '기타 품목';
-          if (!itemMap[key]) itemMap[key] = { name: key, qty: 0, amount: 0 };
-          itemMap[key].qty += Number(it.qty || 0);
-          itemMap[key].amount += Number(it.price || 0) * Number(it.qty || 0);
-        });
-      });
-      const items_summary = Object.values(itemMap).sort((a, b) => b.amount - a.amount || b.qty - a.qty);
-      const is_cancelled = relatedLogs.length > 0 && validLogs.length === 0;
-      const cancelled_at = is_cancelled ? (closing.cancelled_at || new Date().toISOString()) : null;
-
-      dailyClosings[idx] = {
-        ...closing,
-        total_count,
-        total_qty,
-        total_amount,
-        items_summary,
-        is_cancelled,
-        cancelled_at
-      };
-
-      if (isCloudMode && sbClient) {
+    function scheduleRealtimeRefresh() {
+      clearTimeout(realtimeDebounceTimer);
+      realtimeDebounceTimer = setTimeout(async () => {
+        if (!isCloudMode || !sbClient) return;
         try {
-          const { error } = await sbClient
-            .from('daily_closings')
-            .update({ total_count, total_qty, total_amount, items_summary, is_cancelled, cancelled_at })
-            .eq('id', closingId);
-          if (error) throw error;
+          await loadCloudData();
+          renderAll();
         } catch (err) {
-          console.error('마감 재계산 서버 오류:', err);
-          showToast('서버 마감 요약 갱신 중 오류가 발생했습니다.');
+          console.error('실시간 동기화 갱신 오류:', err);
         }
-      } else {
-        saveLocalClosings();
+      }, 250);
+    }
+
+    async function loadCloudData() {
+      const [{ data: pData, error: pErr }, { data: lData, error: lErr }, { data: cData, error: cErr }] = await Promise.all([
+        sbClient.from('products').select('*').order('id', { ascending: true }),
+        sbClient.from('sales_logs').select('*').order('created_at', { ascending: false }),
+        sbClient.from('daily_closings').select('*').order('closed_at', { ascending: false })
+      ]);
+
+      if (pErr || lErr || cErr) {
+        console.error('Supabase 데이터 조회 오류:', { pErr, lErr, cErr });
+        throw (pErr || lErr || cErr);
       }
+
+      products = pData || [];
+      salesLogs = lData || [];
+      dailyClosings = cData || [];
+
+      if (dailyClosings.length > 0 && dailyClosings[0].closed_at) {
+        lastResetAt = dailyClosings[0].closed_at;
+        localStorage.setItem(STORAGE_KEYS.lastResetAt, lastResetAt);
+      } else {
+        lastResetAt = localStorage.getItem(STORAGE_KEYS.lastResetAt) || null;
+      }
+
+      // 실시간 동기화 중 다른 기기에서 품절되거나 재고가 줄어든 경우 선택 수량(selectedQty) 자동 보정
+      Object.keys(selectedQty).forEach(pid => {
+        const p = products.find(item => item.id === pid);
+        if (!p) {
+          delete selectedQty[pid];
+        } else if (p.stock !== null && p.stock !== undefined) {
+          if (p.stock <= 0) {
+            delete selectedQty[pid];
+          } else if (selectedQty[pid] > p.stock) {
+            selectedQty[pid] = p.stock;
+          }
+        }
+      });
     }
 
     function loadLocalData() {
       try {
-        const rawProducts = localStorage.getItem(STORAGE_KEYS.products);
-        products = rawProducts ? JSON.parse(rawProducts) : [...DEFAULT_PRODUCTS];
-        if (!rawProducts) saveLocalProducts();
-      } catch {
-        products = [...DEFAULT_PRODUCTS];
+        products = JSON.parse(localStorage.getItem(STORAGE_KEYS.products)) || DEFAULT_PRODUCTS.slice();
+      } catch (e) {
+        products = DEFAULT_PRODUCTS.slice();
       }
-
       try {
-        salesLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.logs) || '[]');
-      } catch {
+        salesLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.salesLogs)) || [];
+      } catch (e) {
         salesLogs = [];
       }
-
       try {
-        dailyClosings = JSON.parse(localStorage.getItem(STORAGE_KEYS.closings) || '[]');
-      } catch {
+        dailyClosings = JSON.parse(localStorage.getItem(STORAGE_KEYS.dailyClosings)) || [];
+      } catch (e) {
         dailyClosings = [];
       }
-
       lastResetAt = localStorage.getItem(STORAGE_KEYS.lastResetAt) || null;
     }
 
     function saveLocalProducts() {
       localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
     }
-
     function saveLocalLogs() {
-      localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(salesLogs));
+      localStorage.setItem(STORAGE_KEYS.salesLogs, JSON.stringify(salesLogs));
     }
-
     function saveLocalClosings() {
-      localStorage.setItem(STORAGE_KEYS.closings, JSON.stringify(dailyClosings));
-    }
-
-    async function loadCloudData() {
-      if (!sbClient) return;
-      const [pRes, lRes, cRes] = await Promise.all([
-        sbClient.from('products').select('*').order('name'),
-        sbClient.from('sales_logs').select('*').order('created_at', { ascending: false }),
-        sbClient.from('daily_closings').select('*').order('closed_at', { ascending: false })
-      ]);
-      if (pRes.error || lRes.error || cRes.error) {
-        const err = pRes.error || lRes.error || cRes.error;
-        console.error('Supabase 데이터 조회 오류:', { pErr: pRes.error, lErr: lRes.error, cErr: cRes.error });
-        throw new Error(err.message || '서버 데이터를 불러오지 못했습니다.');
-      }
-      if (pRes.data) products = pRes.data;
-      if (lRes.data) salesLogs = lRes.data;
-      if (cRes.data) dailyClosings = cRes.data;
-      lastResetAt = localStorage.getItem(STORAGE_KEYS.lastResetAt) || null;
+      localStorage.setItem(STORAGE_KEYS.dailyClosings, JSON.stringify(dailyClosings));
     }
 
     // ==================== 탭 전환 ====================
     function switchTab(tab) {
       ['sales', 'products', 'logs'].forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
         if (t === tab) {
           view.classList.remove('hidden');
-          btn.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-[#E34A42] shadow-sm transition';
+          btn.className = 'py-2 rounded-lg font-extrabold transition shadow-sm bg-white text-[#E34A42]';
         } else {
           view.classList.add('hidden');
-          btn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-[#0D1B36] transition';
+          btn.className = 'py-2 rounded-lg font-semibold app-text-sub transition';
         }
       });
-
-      if (tab !== 'sales') {
-        document.getElementById('batchBar').classList.add('hidden');
-      } else {
-        updateBatchBar();
-      }
+      if (tab === 'logs') renderLogsView();
+      if (tab === 'products') renderProductManageList();
     }
 
     // ==================== 전체 렌더링 ====================
     function renderAll() {
       renderSummary();
       renderCategories();
-      renderSalesProducts();
-      renderManageProducts();
-      renderDailyClosings();
-      renderProductStats();
-      renderSalesLogs();
-      updateBatchBar();
+      renderSalesGrid();
+      renderBatchBar();
+      renderProductManageList();
+      renderLogsView();
+    }
+
+    function getActiveLogsSinceReset() {
+      return salesLogs.filter(log => {
+        if (log.is_cancelled) return false;
+        if (log.closing_id) return false;
+        if (lastResetAt && new Date(log.created_at) <= new Date(lastResetAt)) return false;
+        return true;
+      });
     }
 
     function renderSummary() {
-      const activeLogs = getActiveSessionLogs();
-      const totalAmount = activeLogs.reduce((sum, l) => sum + Number(l.total_amount || 0), 0);
-      const totalQty = activeLogs.reduce((sum, l) => sum + Number(l.total_qty || 0), 0);
+      const activeLogs = getActiveLogsSinceReset();
+      const totalAmount = activeLogs.reduce((s, l) => s + Number(l.total_amount || 0), 0);
+      const totalQty = activeLogs.reduce((s, l) => s + Number(l.total_qty || 0), 0);
       const totalCount = activeLogs.length;
 
       document.getElementById('summaryAmount').textContent = formatMoney(totalAmount);
-      document.getElementById('summaryQty').textContent = `${totalQty}개`;
-      document.getElementById('summaryCount').textContent = `${totalCount}건`;
-
-      const todayStr = getTodayDateString();
-      const hasTodayClosing = dailyClosings.some(c => c.date === todayStr);
-      const badge = document.getElementById('closingStatusBadge');
-      if (hasTodayClosing) {
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      document.getElementById('summaryQty').textContent = `${totalQty.toLocaleString('ko-KR')}개`;
+      document.getElementById('summaryCount').textContent = `${totalCount.toLocaleString('ko-KR')}건`;
     }
 
     function renderCategories() {
@@ -896,139 +697,80 @@
         const isActive = cat === selectedCategory;
         const cls = isActive
           ? 'px-3.5 py-1.5 rounded-full bg-[#0D1B36] text-white text-xs font-bold shrink-0 shadow-sm transition'
-          : 'px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-xs font-semibold shrink-0 hover:bg-slate-50 transition';
-        return `<button type="button" onclick="selectCategory('${escapeHtml(cat)}')" class="${cls}">${escapeHtml(cat)}</button>`;
+          : 'px-3.5 py-1.5 rounded-full app-card border app-text-sub text-xs font-semibold shrink-0 hover:opacity-80 transition';
+        return `<button type="button" data-category="${escapeHtml(cat)}" onclick="selectCategory(this.dataset.category)" class="${cls}">${escapeHtml(cat)}</button>`;
       }).join('');
     }
 
     function selectCategory(cat) {
       selectedCategory = cat;
       renderCategories();
-      renderSalesProducts();
-    }
-
-    function handleSearchInput(val) {
-      searchQuery = val.trim().toLowerCase();
-      const clearBtn = document.getElementById('clearSearchBtn');
-      if (clearBtn) {
-        if (searchQuery) clearBtn.classList.remove('hidden');
-        else clearBtn.classList.add('hidden');
-      }
-      renderSalesProducts();
-    }
-
-    function clearSearchInput() {
-      const input = document.getElementById('salesSearchInput');
-      if (input) input.value = '';
-      handleSearchInput('');
+      renderSalesGrid();
     }
 
     function toggleHideSoldOut() {
       hideSoldOut = !hideSoldOut;
       const btn = document.getElementById('hideSoldOutBtn');
-      if (btn) {
-        if (hideSoldOut) {
-          btn.className = 'px-3 py-2 rounded-xl bg-[#0D1B36] border border-[#0D1B36] text-xs font-bold text-white shrink-0 transition whitespace-nowrap';
-        } else {
-          btn.className = 'px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 shrink-0 transition whitespace-nowrap';
-        }
-      }
-      renderSalesProducts();
+      btn.className = hideSoldOut
+        ? 'px-3 py-2.5 rounded-xl bg-[#0D1B36] text-white text-xs font-bold whitespace-nowrap shrink-0 transition'
+        : 'px-3 py-2.5 rounded-xl app-card border text-xs font-bold whitespace-nowrap shrink-0 transition';
+      renderSalesGrid();
     }
 
-    function renderSalesProducts() {
-      const list = document.getElementById('salesProductList');
-      let filtered = selectedCategory === '전체'
-        ? products
-        : products.filter(p => p.category === selectedCategory);
+    function renderSalesGrid() {
+      const q = (document.getElementById('salesSearchInput').value || '').trim().toLowerCase();
+      const filtered = products.filter(p => {
+        if (selectedCategory !== '전체' && p.category !== selectedCategory) return false;
+        if (hideSoldOut && p.stock !== null && p.stock !== undefined && p.stock <= 0) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
 
-      if (searchQuery) {
-        filtered = filtered.filter(p =>
-          String(p.name || '').toLowerCase().includes(searchQuery) ||
-          String(p.category || '').toLowerCase().includes(searchQuery)
-        );
-      }
-
-      if (hideSoldOut) {
-        filtered = filtered.filter(p => {
-          const hasStock = p.stock !== null && p.stock !== undefined;
-          return !(hasStock && p.stock <= 0);
-        });
-      }
-
+      const grid = document.getElementById('salesGrid');
       if (filtered.length === 0) {
-        const emptyMsg = products.length === 0
-          ? "등록된 판매 품목이 없습니다.<br/>'품목 관리' 탭에서 새 품목을 추가해 주세요."
-          : '조건에 맞는 판매 품목이 없습니다.<br/>검색어 또는 품절 숨기기 설정을 확인해 주세요.';
-        list.innerHTML = `
-          <div class="sm:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">
-            ${emptyMsg}
-          </div>
-        `;
+        grid.innerHTML = `<div class="col-span-full app-card border rounded-2xl p-8 text-center text-xs app-text-sub">표시할 품목이 없습니다. '품목 관리'에서 품목을 추가해 보세요.</div>`;
         return;
       }
 
-      list.innerHTML = filtered.map(p => {
+      grid.innerHTML = filtered.map(p => {
         const qty = selectedQty[p.id] || 0;
-        const isSelected = qty > 0;
-        const hasStock = p.stock !== null && p.stock !== undefined;
-        const isSoldOut = hasStock && p.stock <= 0;
-        const isLowStock = hasStock && p.stock > 0 && p.stock <= LOW_STOCK_THRESHOLD;
-
-        let stockBadge = `<span class="text-[11px] font-medium text-slate-400">재고 무제한</span>`;
-        if (isSoldOut) {
-          const initialLabel = (p.initialStock !== null && p.initialStock !== undefined) ? ` (최초 ${p.initialStock})` : '';
-          stockBadge = `<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[11px] font-bold">품절${initialLabel}</span>`;
-        } else if (isLowStock) {
-          const ratioLabel = (p.initialStock !== null && p.initialStock !== undefined) ? ` / ${p.initialStock}` : '';
-          stockBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">남음 ${p.stock}${ratioLabel}개</span>`;
-        } else if (hasStock) {
-          const ratioLabel = (p.initialStock !== null && p.initialStock !== undefined) ? ` / ${p.initialStock}` : '';
-          stockBadge = `<span class="text-[11px] font-semibold text-slate-500">남음 ${p.stock}${ratioLabel}개</span>`;
-        }
-
-        const cardRing = isSelected
-          ? 'ring-2 ring-[#E34A42]/60 border-[#E34A42]/40 selected-card-tint'
-          : 'border-slate-200';
-
-        // 최초 수량 대비 남은 재고 진행 바 (모바일에서 직관적 확인용)
-        let stockBarHtml = '';
-        if (hasStock && p.initialStock !== null && p.initialStock !== undefined && p.initialStock > 0) {
-          const pct = Math.max(0, Math.min(100, Math.round((p.stock / p.initialStock) * 100)));
-          const barColor = isSoldOut ? 'bg-red-500' : (isLowStock ? 'bg-amber-500' : 'bg-emerald-500');
-          stockBarHtml = `
-            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
-              <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
-          `;
-        }
+        const hasStockLimit = p.stock !== null && p.stock !== undefined;
+        const isSoldOut = hasStockLimit && p.stock <= 0;
+        const ratio = hasStockLimit && p.initialStock > 0 ? Math.max(0, Math.min(100, Math.round((p.stock / p.initialStock) * 100))) : 100;
+        const barColor = !hasStockLimit ? 'bg-slate-300' : (ratio <= 20 ? 'bg-red-500' : ratio <= 50 ? 'bg-amber-400' : 'bg-emerald-500');
+        const stockText = !hasStockLimit
+          ? '재고 무제한'
+          : isSoldOut
+            ? '품절'
+            : (p.initialStock ? `남음 ${p.stock} / ${p.initialStock}개` : `남음 ${p.stock}개`);
 
         return `
-          <div class="bg-white rounded-2xl border ${cardRing} p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-3 transition ${isSoldOut ? 'opacity-60' : ''}">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="inline-block text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md mb-1">${escapeHtml(p.category)}</span>
-                  <h3 class="text-sm sm:text-base font-extrabold text-[#0D1B36] leading-snug break-words">${escapeHtml(p.name)}</h3>
-                </div>
-                <div class="text-right shrink-0">
-                  <p class="text-sm sm:text-base font-extrabold text-[#E34A42] tabular-nums">${formatMoney(p.price)}</p>
-                  <div class="mt-1">${stockBadge}</div>
-                </div>
+          <div class="app-card border rounded-2xl p-3.5 space-y-2.5 transition ${qty > 0 ? 'ring-2 ring-[#E34A42]/50 border-[#E34A42]/60' : ''} ${isSoldOut ? 'opacity-60' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="inline-block text-[10px] font-bold app-sub app-text-sub px-2 py-0.5 rounded-md">${escapeHtml(p.category)}</span>
+                <h3 class="text-sm sm:text-base font-extrabold mt-1 truncate">${escapeHtml(p.name)}</h3>
               </div>
-              ${stockBarHtml}
+              <div class="text-right shrink-0">
+                <p class="text-sm sm:text-base font-extrabold text-[#E34A42] tabular-nums">${formatMoney(p.price)}</p>
+                <p class="text-[11px] font-semibold ${isSoldOut ? 'text-red-500' : 'app-text-sub'}">${stockText}</p>
+              </div>
             </div>
-
-            <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
-              <span class="text-xs font-semibold text-slate-500 tabular-nums">
-                ${isSelected ? `소계 ${formatMoney(p.price * qty)}` : '수량 선택'}
+            ${hasStockLimit ? `
+              <div class="w-full h-1.5 app-sub rounded-full overflow-hidden">
+                <div class="${barColor} h-full rounded-full transition-all duration-300" style="width:${ratio}%"></div>
+              </div>
+            ` : ''}
+            <div class="flex items-center justify-between pt-1.5 border-t app-border">
+              <span class="text-xs font-bold ${qty > 0 ? 'text-[#E34A42]' : 'app-text-sub'}">
+                ${qty > 0 ? `소계 ${formatMoney(p.price * qty)}` : '수량 선택'}
               </span>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="changeQty('${p.id}', -1)" ${qty <= 0 ? 'disabled' : ''}
-                  class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-[#0D1B36] text-lg font-bold flex items-center justify-center active:scale-95 transition">−</button>
-                <span class="w-7 text-center text-base font-extrabold text-[#0D1B36] tabular-nums">${qty}</span>
-                <button type="button" onclick="changeQty('${p.id}', 1)" ${isSoldOut ? 'disabled' : ''}
-                  class="w-9 h-9 rounded-xl bg-[#0D1B36] hover:bg-[#1A315B] disabled:opacity-40 text-white text-lg font-bold flex items-center justify-center active:scale-95 transition">＋</button>
+                <button type="button" onclick="changeQty('${escapeHtml(p.id)}', -1)"
+                  class="w-8 h-8 rounded-xl app-sub font-extrabold text-base flex items-center justify-center active:scale-90 transition ${qty <= 0 ? 'opacity-40' : ''}">−</button>
+                <span class="w-6 text-center text-sm font-extrabold tabular-nums">${qty}</span>
+                <button type="button" onclick="changeQty('${escapeHtml(p.id)}', 1)" ${isSoldOut ? 'disabled' : ''}
+                  class="w-8 h-8 rounded-xl bg-[#0D1B36] text-white font-extrabold text-base flex items-center justify-center active:scale-90 transition ${isSoldOut ? 'opacity-40 cursor-not-allowed' : ''}">＋</button>
               </div>
             </div>
           </div>
@@ -1044,31 +786,27 @@
       const next = current + delta;
 
       if (next < 0) return;
-      if (delta > 0 && p.stock !== null && p.stock !== undefined && next > p.stock) {
-        showToast(`재고가 부족합니다. (남은 수량: ${p.stock}개)`);
+      if (p.stock !== null && p.stock !== undefined && next > p.stock) {
+        showToast(`남은 재고가 ${p.stock}개입니다.`);
         return;
       }
 
-      if (next === 0) {
-        delete selectedQty[productId];
-      } else {
-        selectedQty[productId] = next;
-      }
+      if (next === 0) delete selectedQty[productId];
+      else selectedQty[productId] = next;
 
-      renderSalesProducts();
-      updateBatchBar();
+      renderSalesGrid();
+      renderBatchBar();
     }
 
-    function resetSelectedQty() {
+    function clearSelectedQty() {
       selectedQty = {};
-      renderSalesProducts();
-      updateBatchBar();
+      renderSalesGrid();
+      renderBatchBar();
     }
 
-    function updateBatchBar() {
-      const entries = Object.entries(selectedQty).filter(([, qty]) => qty > 0);
+    function renderBatchBar() {
+      const entries = Object.entries(selectedQty).filter(([, q]) => q > 0);
       const bar = document.getElementById('batchBar');
-
       if (entries.length === 0) {
         bar.classList.add('hidden');
         return;
@@ -1076,61 +814,62 @@
 
       let totalQty = 0;
       let totalAmount = 0;
-      entries.forEach(([id, qty]) => {
+      entries.forEach(([id, q]) => {
         const p = products.find(item => item.id === id);
-        if (!p) return;
-        totalQty += qty;
-        totalAmount += Number(p.price) * qty;
+        if (p) {
+          totalQty += q;
+          totalAmount += Number(p.price || 0) * q;
+        }
       });
 
-      document.getElementById('batchItemCount').textContent = entries.length;
-      document.getElementById('batchTotalQty').textContent = totalQty;
+      document.getElementById('batchSummaryText').textContent = `선택 ${entries.length}종 · 총 ${totalQty}개`;
       document.getElementById('batchTotalAmount').textContent = formatMoney(totalAmount);
       bar.classList.remove('hidden');
     }
 
+    // ==================== 판매 확정 ====================
     async function confirmBatchSales() {
-      const entries = Object.entries(selectedQty).filter(([, qty]) => qty > 0);
+      const entries = Object.entries(selectedQty).filter(([, q]) => q > 0);
       if (entries.length === 0) return;
+
+      const btn = document.getElementById('confirmSaleBtn');
+      btn.disabled = true;
 
       const items = [];
       let totalQty = 0;
       let totalAmount = 0;
 
-      for (const [id, qty] of entries) {
+      for (const [id, q] of entries) {
         const p = products.find(item => item.id === id);
         if (!p) continue;
-        if (p.stock !== null && p.stock !== undefined && qty > p.stock) {
-          showToast(`${p.name}의 재고가 부족합니다.`);
+        if (p.stock !== null && p.stock !== undefined && q > p.stock) {
+          showToast(`${p.name} 재고가 부족합니다. (남음 ${p.stock}개)`);
+          btn.disabled = false;
           return;
         }
-        items.push({
-          product_id: p.id,
-          name: p.name,
-          category: p.category,
-          price: Number(p.price),
-          qty
-        });
-        totalQty += qty;
-        totalAmount += Number(p.price) * qty;
+        const subtotal = Number(p.price || 0) * q;
+        items.push({ product_id: p.id, name: p.name, price: Number(p.price || 0), qty: q, subtotal });
+        totalQty += q;
+        totalAmount += subtotal;
       }
 
       const newLog = {
-        id: 'log_' + Date.now(),
+        id: generateId('log'),
         created_at: new Date().toISOString(),
         total_qty: totalQty,
         total_amount: totalAmount,
-        items
+        items,
+        closing_id: null,
+        is_cancelled: false
       };
 
-      // 재고 차감
+      // 로컬 상태 즉시 반영
       items.forEach(item => {
         const p = products.find(prod => prod.id === item.product_id);
         if (p && p.stock !== null && p.stock !== undefined) {
           p.stock = Math.max(0, p.stock - item.qty);
         }
       });
-
       salesLogs.unshift(newLog);
       selectedQty = {};
 
@@ -1138,16 +877,28 @@
         try {
           const { error: logErr } = await sbClient.from('sales_logs').insert([newLog]);
           if (logErr) throw logErr;
+
           for (const item of items) {
             const p = products.find(prod => prod.id === item.product_id);
             if (p && p.stock !== null && p.stock !== undefined) {
-              const { error: stockErr } = await sbClient.from('products').update({ stock: p.stock }).eq('id', p.id);
-              if (stockErr) throw stockErr;
+              const { error: rpcErr } = await sbClient.rpc('adjust_product_stock', {
+                p_id: p.id,
+                p_delta: -item.qty
+              });
+              if (rpcErr) throw rpcErr;
             }
           }
         } catch (err) {
           console.error('클라우드 저장 오류:', err);
-          showToast('서버 동기화 중 오류가 발생했습니다.');
+          showToast('서버 동기화 오류로 최신 상태로 되돌렸습니다.');
+          try {
+            await loadCloudData();
+          } catch (rollbackErr) {
+            console.error('롤백 데이터 조회 오류:', rollbackErr);
+          }
+          renderAll();
+          btn.disabled = false;
+          return;
         }
       } else {
         saveLocalProducts();
@@ -1155,139 +906,100 @@
       }
 
       renderAll();
+      btn.disabled = false;
       showToast(`판매 확정 완료! (${totalQty}개 · ${formatMoney(totalAmount)})`);
     }
 
-    // ==================== 품목 관리 (추가/수정/삭제) ====================
-    function renderManageProducts() {
-      const container = document.getElementById('manageProductList');
-      if (!container) return;
-
+    // ==================== 품목 관리 ====================
+    function renderProductManageList() {
+      const container = document.getElementById('productManageList');
       if (products.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">등록된 품목이 없습니다. 위 폼에서 새 품목을 추가해 주세요.</div>`;
+        container.innerHTML = `<div class="app-card border rounded-2xl p-8 text-center text-xs app-text-sub">등록된 품목이 없습니다.</div>`;
         return;
       }
 
       container.innerHTML = products.map(p => {
-        const hasStock = p.stock !== null && p.stock !== undefined;
-        const isSoldOut = hasStock && p.stock <= 0;
-        const hasInitial = p.initialStock !== null && p.initialStock !== undefined;
-        const stockText = hasStock
-          ? (isSoldOut
-              ? `<span class="text-red-600 font-bold">품절 (0개${hasInitial ? ` / 최초 ${p.initialStock}` : ''})</span>`
-              : `재고 ${p.stock}개${hasInitial ? ` (최초 ${p.initialStock}개)` : ''}`)
-          : '재고 무제한';
-
+        const stockStr = (p.stock === null || p.stock === undefined)
+          ? '무제한'
+          : (p.initialStock !== null && p.initialStock !== undefined ? `${p.stock} / ${p.initialStock}개` : `${p.stock}개`);
         return `
-          <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+          <div class="app-card border rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(p.category)}</span>
-                <p class="text-sm font-extrabold text-[#0D1B36] truncate">${escapeHtml(p.name)}</p>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold app-sub app-text-sub px-2 py-0.5 rounded-md">${escapeHtml(p.category)}</span>
+                <span class="text-xs font-extrabold text-[#E34A42]">${formatMoney(p.price)}</span>
               </div>
-              <p class="text-xs text-slate-500 mt-1 tabular-nums">
-                <span class="font-bold text-[#E34A42]">${formatMoney(p.price)}</span> · ${stockText}
-              </p>
+              <p class="text-sm font-extrabold mt-1 truncate">${escapeHtml(p.name)}</p>
+              <p class="text-[11px] app-text-sub">재고: ${stockStr}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="editProduct('${p.id}')"
-                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0D1B36] transition">
-                수정
-              </button>
-              <button type="button" onclick="requestDeleteProduct('${p.id}')"
-                class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600 transition">
-                삭제
-              </button>
+              <button type="button" onclick="openProductModal('${escapeHtml(p.id)}')"
+                class="px-3 py-1.5 rounded-xl app-sub text-xs font-bold">수정</button>
+              <button type="button" onclick="openDeleteProductModal('${escapeHtml(p.id)}')"
+                class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">삭제</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function resetProductForm() {
-      document.getElementById('editProductId').value = '';
-      document.getElementById('inputName').value = '';
-      document.getElementById('inputCategory').value = '';
-      document.getElementById('inputPrice').value = '';
-      document.getElementById('inputInitialStock').value = '';
-      document.getElementById('inputCurrentStock').value = '';
-      document.getElementById('currentStockField').classList.add('hidden');
-      document.getElementById('productFormTitle').textContent = '새 품목 등록';
-      document.getElementById('saveProductBtn').textContent = '품목 추가하기';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
-    }
+    function openProductModal(id = null) {
+      const isEdit = Boolean(id);
+      document.getElementById('productModalTitle').textContent = isEdit ? '품목 수정' : '품목 추가';
+      document.getElementById('prodIdInput').value = id || '';
 
-    function editProduct(id) {
-      const p = products.find(item => item.id === id);
-      if (!p) return;
-      document.getElementById('editProductId').value = p.id;
-      document.getElementById('inputName').value = p.name || '';
-      document.getElementById('inputCategory').value = p.category || '';
-      document.getElementById('inputPrice').value = p.price ?? '';
-      document.getElementById('inputInitialStock').value = (p.initialStock !== null && p.initialStock !== undefined) ? p.initialStock : '';
-      document.getElementById('inputCurrentStock').value = (p.stock !== null && p.stock !== undefined) ? p.stock : '';
-      document.getElementById('currentStockField').classList.remove('hidden');
-      document.getElementById('productFormTitle').textContent = '품목 정보 수정';
-      document.getElementById('saveProductBtn').textContent = '수정 내용 저장';
-      document.getElementById('cancelEditBtn').classList.remove('hidden');
-      document.getElementById('inputName').focus();
-    }
-
-    async function handleSaveProduct(event) {
-      event.preventDefault();
-      const editId = document.getElementById('editProductId').value.trim();
-      const name = document.getElementById('inputName').value.trim();
-      const category = document.getElementById('inputCategory').value.trim();
-      const price = Number(document.getElementById('inputPrice').value);
-      const rawInitial = document.getElementById('inputInitialStock').value.trim();
-      const initialStock = rawInitial === '' ? null : Math.max(0, parseInt(rawInitial, 10));
-      const rawCurrent = document.getElementById('inputCurrentStock').value.trim();
-
-      if (!name || !category || isNaN(price) || price < 0) {
-        showToast('품명, 카테고리, 가격을 올바르게 입력해 주세요.');
-        return;
+      if (isEdit) {
+        const p = products.find(item => item.id === id);
+        if (!p) return;
+        document.getElementById('prodNameInput').value = p.name || '';
+        document.getElementById('prodCategoryInput').value = p.category || '';
+        document.getElementById('prodPriceInput').value = p.price ?? 0;
+        document.getElementById('prodInitialStockInput').value = p.initialStock ?? '';
+        document.getElementById('prodStockInput').value = p.stock ?? '';
+      } else {
+        document.getElementById('prodNameInput').value = '';
+        document.getElementById('prodCategoryInput').value = '';
+        document.getElementById('prodPriceInput').value = '';
+        document.getElementById('prodInitialStockInput').value = '';
+        document.getElementById('prodStockInput').value = '';
       }
+      openModal('productModal');
+    }
 
-      if (editId) {
-        const idx = products.findIndex(p => p.id === editId);
+    async function handleSaveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prodIdInput').value;
+      const name = document.getElementById('prodNameInput').value.trim();
+      const category = document.getElementById('prodCategoryInput').value.trim();
+      const price = Math.max(0, Number(document.getElementById('prodPriceInput').value || 0));
+      const initRaw = document.getElementById('prodInitialStockInput').value.trim();
+      const stockRaw = document.getElementById('prodStockInput').value.trim();
+
+      const initialStock = initRaw === '' ? null : Math.max(0, Number(initRaw));
+      const stock = stockRaw === '' ? initialStock : Math.max(0, Number(stockRaw));
+
+      if (!name || !category) return;
+
+      if (id) {
+        const idx = products.findIndex(p => p.id === id);
         if (idx === -1) return;
-        const prev = products[idx];
-        const stock = rawCurrent === '' ? null : Math.max(0, parseInt(rawCurrent, 10));
-        const updated = {
-          ...prev,
-          name,
-          category,
-          price,
-          initialStock,
-          stock
-        };
+        const updated = { ...products[idx], name, category, price, initialStock, stock };
         products[idx] = updated;
 
-        // 재고가 줄어들었거나 품절로 변경된 경우, 현재 선택된 수량(selectedQty)도 즉시 보정
-        if (stock !== null && selectedQty[editId] !== undefined) {
-          if (stock <= 0) {
-            delete selectedQty[editId];
-          } else if (selectedQty[editId] > stock) {
-            selectedQty[editId] = stock;
-          }
-        }
-
         if (isCloudMode && sbClient) {
-          try {
-            const { error } = await sbClient.from('products').update({ name, category, price, initialStock, stock }).eq('id', editId);
-            if (error) throw error;
-          } catch (err) {
-            console.error('품목 수정 서버 오류:', err);
-            showToast('서버에 품목 수정을 저장하지 못했습니다.');
+          const { error } = await sbClient.from('products').update(updated).eq('id', id);
+          if (error) {
+            console.error('품목 수정 오류:', error);
+            showToast('서버 품목 수정 실패');
+            await loadCloudData().catch(() => {});
           }
         } else {
           saveLocalProducts();
         }
-        showToast('품목 정보가 수정되었습니다.');
+        showToast('품목이 수정되었습니다.');
       } else {
-        const stock = initialStock;
         const newProduct = {
-          id: 'p_' + Date.now(),
+          id: generateId('p'),
           name,
           category,
           price,
@@ -1297,12 +1009,11 @@
         products.push(newProduct);
 
         if (isCloudMode && sbClient) {
-          try {
-            const { error } = await sbClient.from('products').insert([newProduct]);
-            if (error) throw error;
-          } catch (err) {
-            console.error('품목 추가 서버 오류:', err);
-            showToast('서버에 새 품목을 저장하지 못했습니다.');
+          const { error } = await sbClient.from('products').insert([newProduct]);
+          if (error) {
+            console.error('품목 추가 오류:', error);
+            showToast('서버 품목 추가 실패');
+            await loadCloudData().catch(() => {});
           }
         } else {
           saveLocalProducts();
@@ -1310,564 +1021,326 @@
         showToast('새 품목이 추가되었습니다.');
       }
 
-      resetProductForm();
+      closeModal('productModal');
       renderAll();
     }
 
-    function requestDeleteProduct(id) {
+    function openDeleteProductModal(id) {
       const p = products.find(item => item.id === id);
       if (!p) return;
-      openConfirmModal(
-        '품목 삭제',
-        `'${p.name}' 품목을 목록에서 삭제하시겠습니까?\n기존 판매 기록은 안전하게 보존됩니다.`,
-        async () => {
-          const deletedCategory = p.category;
-          products = products.filter(item => item.id !== id);
-          delete selectedQty[id];
-
-          // 삭제한 품목이 해당 카테고리의 마지막 품목이면 '전체' 카테고리로 안전하게 복귀
-          if (selectedCategory === deletedCategory && !products.some(item => item.category === deletedCategory)) {
-            selectedCategory = '전체';
-          }
-
-          if (isCloudMode && sbClient) {
-            try {
-              const { error } = await sbClient.from('products').delete().eq('id', id);
-              if (error) throw error;
-            } catch (err) {
-              console.error('품목 삭제 서버 오류:', err);
-              showToast('서버에서 품목을 삭제하지 못했습니다.');
-            }
-          } else {
-            saveLocalProducts();
-          }
-
-          if (document.getElementById('editProductId').value === id) {
-            resetProductForm();
-          }
-          renderAll();
-          showToast('품목이 삭제되었습니다.');
-        },
-        '삭제'
-      );
+      pendingDeleteProductId = id;
+      document.getElementById('deleteProductDesc').textContent = `"${p.name}" 품목을 삭제하시겠습니까? 과거 판매 기록은 그대로 유지됩니다.`;
+      document.getElementById('confirmDeleteProductBtn').onclick = confirmDeleteProduct;
+      openModal('deleteProductModal');
     }
 
-    function setStatScope(scope) {
-      statScope = scope === 'all' ? 'all' : 'session';
-      ['session', 'all'].forEach(s => {
-        const btn = document.getElementById(`statScope-${s}`);
-        if (!btn) return;
-        if (s === statScope) {
-          btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-[#E34A42] shadow-sm transition';
-        } else {
-          btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-[#0D1B36] transition';
+    async function confirmDeleteProduct() {
+      const id = pendingDeleteProductId;
+      if (!id) return;
+      products = products.filter(p => p.id !== id);
+      delete selectedQty[id];
+
+      if (isCloudMode && sbClient) {
+        const { error } = await sbClient.from('products').delete().eq('id', id);
+        if (error) {
+          console.error('품목 삭제 오류:', error);
+          showToast('서버 품목 삭제 실패');
+          await loadCloudData().catch(() => {});
         }
-      });
-      renderProductStats();
-    }
-
-    function renderProductStats() {
-      const container = document.getElementById('productStatsList');
-      if (!container) return;
-
-      const sourceLogs = (statScope === 'session' ? getActiveSessionLogs() : salesLogs).filter(log => !log.is_cancelled);
-      const statsMap = {};
-
-      sourceLogs.forEach(log => {
-        (log.items || []).forEach(it => {
-          const key = it.name || '기타 품목';
-          if (!statsMap[key]) {
-            statsMap[key] = { name: key, category: it.category || '', qty: 0, amount: 0 };
-          }
-          statsMap[key].qty += Number(it.qty || 0);
-          statsMap[key].amount += Number(it.price || 0) * Number(it.qty || 0);
-        });
-      });
-
-      const stats = Object.values(statsMap).sort((a, b) => b.amount - a.amount || b.qty - a.qty);
-
-      if (stats.length === 0) {
-        const msg = statScope === 'session'
-          ? '현재 세션에 집계된 판매 통계가 없습니다.'
-          : '아직 판매 기록이 없습니다.';
-        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">${msg}</div>`;
-        return;
+      } else {
+        saveLocalProducts();
       }
 
-      const maxAmount = Math.max(...stats.map(s => s.amount), 1);
-
-      container.innerHTML = stats.map((st, idx) => {
-        const barPct = Math.max(4, Math.round((st.amount / maxAmount) * 100));
-        const barColor = idx === 0 ? 'bg-[#E34A42]' : (idx === 1 ? 'bg-[#0D1B36]' : 'bg-slate-400');
-        return `
-        <div class="px-4 py-3 space-y-1.5">
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-6 h-6 rounded-lg ${idx === 0 ? 'bg-[#E34A42] text-white' : 'bg-slate-100 text-slate-600'} text-[11px] font-extrabold flex items-center justify-center shrink-0 tabular-nums">${idx + 1}</span>
-              <div class="min-w-0">
-                <p class="text-xs sm:text-sm font-bold text-[#0D1B36] truncate">${escapeHtml(st.name)}</p>
-                ${st.category ? `<p class="text-[10px] text-slate-400">${escapeHtml(st.category)}</p>` : ''}
-              </div>
-            </div>
-            <div class="text-right shrink-0 tabular-nums">
-              <p class="text-sm font-extrabold text-[#E34A42]">${formatMoney(st.amount)}</p>
-              <p class="text-[11px] text-slate-500">${st.qty}개 판매</p>
-            </div>
-          </div>
-          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden pl-0">
-            <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${barPct}%"></div>
-          </div>
-        </div>
-      `;
-      }).join('');
-    }
-
-    function requestCancelSale(logId) {
-      const log = salesLogs.find(l => l.id === logId);
-      if (!log || log.is_cancelled) return;
-      const itemSummary = (log.items || []).map(it => `${it.name} × ${it.qty}`).join(', ');
-      openConfirmModal(
-        '판매 취소 (환불)',
-        `${itemSummary}\n총 ${formatMoney(log.total_amount)} 판매를 취소하시겠습니까?\n기록은 '취소됨'으로 남고 재고는 자동 복구되며, 마감 요약에도 반영됩니다.`,
-        async (reason) => {
-          const cancelledAt = new Date().toISOString();
-          const cancelReason = reason || null;
-
-          // 재고 복구
-          for (const it of (log.items || [])) {
-            const p = products.find(prod => prod.id === it.product_id);
-            if (p && p.stock !== null && p.stock !== undefined) {
-              p.stock = Number(p.stock) + Number(it.qty || 0);
-              if (isCloudMode && sbClient) {
-                try {
-                  const { error: stockErr } = await sbClient.from('products').update({ stock: p.stock }).eq('id', p.id);
-                  if (stockErr) throw stockErr;
-                } catch (err) {
-                  console.error('재고 복구 서버 오류:', err);
-                  showToast('서버 재고 복구 중 오류가 발생했습니다.');
-                }
-              }
-            }
-          }
-
-          // 기록 삭제 대신 취소 상태 표시
-          const logIdx = salesLogs.findIndex(l => l.id === logId);
-          if (logIdx !== -1) {
-            salesLogs[logIdx] = { ...salesLogs[logIdx], is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason };
-          }
-
-          if (isCloudMode && sbClient) {
-            try {
-              const { error: updErr } = await sbClient
-                .from('sales_logs')
-                .update({ is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason })
-                .eq('id', logId);
-              if (updErr) throw updErr;
-            } catch (err) {
-              console.error('판매 취소 서버 오류:', err);
-              showToast('서버에 취소 상태를 저장하지 못했습니다.');
-            }
-          } else {
-            saveLocalProducts();
-            saveLocalLogs();
-          }
-
-          // 연결된 마감 요약이 있으면 자동 재계산
-          if (log.closing_id) {
-            await recalculateClosing(log.closing_id);
-          }
-
-          renderAll();
-          showToast('판매 취소 표시 및 재고 복구가 완료되었습니다.');
-        },
-        '판매 취소',
-        { showReasonInput: true }
-      );
+      closeModal('deleteProductModal');
+      renderAll();
+      showToast('품목이 삭제되었습니다.');
     }
 
     // ==================== 판매 종료(마감) ====================
-    function closeDaySales() {
-      const activeLogs = getActiveSessionLogs();
-      if (activeLogs.length === 0) {
-        showToast('종료할 신규 판매 내역이 없습니다.');
-        return;
-      }
-      const totalAmount = activeLogs.reduce((sum, l) => sum + Number(l.total_amount || 0), 0);
-      const totalQty = activeLogs.reduce((sum, l) => sum + Number(l.total_qty || 0), 0);
-      document.getElementById('closeModalSummaryText').textContent =
-        `${activeLogs.length}건 · ${totalQty}개 · ${formatMoney(totalAmount)}`;
-      document.getElementById('closeNoteInput').value = '';
-      document.getElementById('closeDayModal').classList.remove('hidden');
-    }
+    function openCloseDayModal() {
+      const activeLogs = getActiveLogsSinceReset();
+      const totalCount = activeLogs.length;
+      const totalQty = activeLogs.reduce((s, l) => s + Number(l.total_qty || 0), 0);
+      const totalAmount = activeLogs.reduce((s, l) => s + Number(l.total_amount || 0), 0);
 
-    function closeDayModal() {
-      document.getElementById('closeDayModal').classList.add('hidden');
+      document.getElementById('closeDaySummaryBox').innerHTML = `
+        <p class="font-bold">현재 집계 대상 (미마감 내역)</p>
+        <p class="text-sm font-extrabold text-[#E34A42]">${totalCount}건 · ${totalQty}개 · ${formatMoney(totalAmount)}</p>
+      `;
+      document.getElementById('closeDayNoteInput').value = '';
+      openModal('closeDayModal');
     }
 
     async function confirmCloseDaySales() {
-      const activeLogs = getActiveSessionLogs();
+      const activeLogs = getActiveLogsSinceReset();
       if (activeLogs.length === 0) {
-        closeDayModal();
+        showToast('마감할 판매 내역이 없습니다.');
+        closeModal('closeDayModal');
         return;
       }
 
-      const note = document.getElementById('closeNoteInput').value.trim() || '판매 종료';
-      const totalAmount = activeLogs.reduce((sum, l) => sum + Number(l.total_amount || 0), 0);
-      const totalQty = activeLogs.reduce((sum, l) => sum + Number(l.total_qty || 0), 0);
       const nowIso = new Date().toISOString();
+      const note = document.getElementById('closeDayNoteInput').value.trim() || '판매 종료';
+      const totalCount = activeLogs.length;
+      const totalQty = activeLogs.reduce((s, l) => s + Number(l.total_qty || 0), 0);
+      const totalAmount = activeLogs.reduce((s, l) => s + Number(l.total_amount || 0), 0);
 
-      // 마감 시점 품목별 판매 요약 집계
-      const itemMap = {};
+      const summaryMap = {};
       activeLogs.forEach(log => {
         (log.items || []).forEach(it => {
-          const key = it.name || '기타 품목';
-          if (!itemMap[key]) {
-            itemMap[key] = { name: key, qty: 0, amount: 0 };
+          const key = it.product_id || it.name;
+          if (!summaryMap[key]) {
+            summaryMap[key] = { name: it.name, price: it.price, qty: 0, subtotal: 0 };
           }
-          itemMap[key].qty += Number(it.qty || 0);
-          itemMap[key].amount += Number(it.price || 0) * Number(it.qty || 0);
+          summaryMap[key].qty += Number(it.qty || 0);
+          summaryMap[key].subtotal += Number(it.subtotal || 0);
         });
       });
-      const items_summary = Object.values(itemMap).sort((a, b) => b.amount - a.amount || b.qty - a.qty);
 
-      const closingId = 'cls_' + Date.now();
+      const closingId = generateId('cls');
       const closingRecord = {
         id: closingId,
         date: getTodayDateString(),
         closed_at: nowIso,
-        total_count: activeLogs.length,
+        total_count: totalCount,
         total_qty: totalQty,
         total_amount: totalAmount,
         note,
-        items_summary,
-        is_cancelled: false,
-        cancelled_at: null
+        items_summary: Object.values(summaryMap),
+        is_cancelled: false
       };
 
-      // 이번 마감에 포함된 상세 판매 로그에 closing_id 연결
-      const targetLogIds = activeLogs.map(l => l.id);
-      salesLogs = salesLogs.map(l => targetLogIds.includes(l.id) ? { ...l, closing_id: closingId } : l);
+      const logIds = activeLogs.map(l => l.id);
 
       dailyClosings.unshift(closingRecord);
+      salesLogs.forEach(l => {
+        if (logIds.includes(l.id)) l.closing_id = closingId;
+      });
       lastResetAt = nowIso;
       localStorage.setItem(STORAGE_KEYS.lastResetAt, nowIso);
 
       if (isCloudMode && sbClient) {
         try {
-          const { error } = await sbClient.from('daily_closings').insert([closingRecord]);
-          if (error) throw error;
-          for (const lid of targetLogIds) {
-            const { error: linkErr } = await sbClient.from('sales_logs').update({ closing_id: closingId }).eq('id', lid);
-            if (linkErr) throw linkErr;
-          }
+          const { error: cErr } = await sbClient.from('daily_closings').insert([closingRecord]);
+          if (cErr) throw cErr;
+          const { error: lErr } = await sbClient.from('sales_logs').update({ closing_id: closingId }).in('id', logIds);
+          if (lErr) throw lErr;
         } catch (err) {
-          console.error('마감 저장 서버 오류:', err);
-          showToast('서버에 마감 요약을 저장하지 못했습니다.');
+          console.error('마감 저장 오류:', err);
+          showToast('서버 마감 저장 오류로 최신 상태를 불러옵니다.');
+          await loadCloudData().catch(() => {});
         }
       } else {
-        saveLocalLogs();
         saveLocalClosings();
+        saveLocalLogs();
       }
 
-      closeDayModal();
+      closeModal('closeDayModal');
       renderAll();
       showToast('판매 종료 및 마감 요약이 저장되었습니다.');
     }
 
-    // ==================== 판매 기록 렌더링 ====================
-    function renderDailyClosings() {
-      const container = document.getElementById('dailyClosingsList');
-      const countLabel = document.getElementById('closingCountLabel');
+    // ==================== 판매 기록 & 취소 ====================
+    function renderLogsView() {
+      const closingList = document.getElementById('closingList');
+      document.getElementById('closingCountBadge').textContent = `${dailyClosings.length}회`;
 
-      // 날짜별 그룹핑 (최신 날짜순 정렬)
-      const groupMap = {};
-      dailyClosings.forEach(c => {
-        const d = c.date || '기타';
-        if (!groupMap[d]) {
-          groupMap[d] = { date: d, totalAmount: 0, totalQty: 0, totalCount: 0, records: [] };
-        }
-        groupMap[d].totalAmount += Number(c.total_amount || 0);
-        groupMap[d].totalQty += Number(c.total_qty || 0);
-        groupMap[d].totalCount += Number(c.total_count || 0);
-        groupMap[d].records.push(c);
-      });
-      const groups = Object.values(groupMap).sort((a, b) => b.date.localeCompare(a.date));
-
-      countLabel.textContent = `${groups.length}일 · 총 ${dailyClosings.length}회`;
-
-      if (groups.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">저장된 판매 종료(마감) 기록이 없습니다.</div>`;
-        return;
+      if (dailyClosings.length === 0) {
+        closingList.innerHTML = `<p class="text-xs app-text-sub text-center py-4">아직 저장된 마감 내역이 없습니다.</p>`;
+      } else {
+        closingList.innerHTML = dailyClosings.map(c => {
+          const itemsStr = (c.items_summary || []).map(i => `${escapeHtml(i.name)}×${i.qty}`).join(', ');
+          return `
+            <div class="app-sub rounded-xl p-3 space-y-1.5 ${c.is_cancelled ? 'opacity-60' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.is_cancelled ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'}">
+                    ${c.is_cancelled ? '취소됨' : escapeHtml(c.date)}
+                  </span>
+                  <span class="text-xs font-bold truncate">${escapeHtml(c.note || '판매 종료')}</span>
+                </div>
+                <span class="text-sm font-extrabold text-[#E34A42] shrink-0">${formatMoney(c.total_amount)}</span>
+              </div>
+              <p class="text-[11px] app-text-sub">${formatDateTime(c.closed_at)} · ${c.total_count}건 · ${c.total_qty}개</p>
+              ${itemsStr ? `<p class="text-[11px] app-text-sub">${itemsStr}</p>` : ''}
+              ${!c.is_cancelled ? `
+                <div class="flex justify-end pt-1">
+                  <button type="button" onclick="openCancelClosingModal('${escapeHtml(c.id)}')"
+                    class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold">마감 취소</button>
+                </div>
+              ` : `<p class="text-[10px] text-red-500 font-semibold">취소 사유: ${escapeHtml(c.cancel_reason || '없음')}</p>`}
+            </div>
+          `;
+        }).join('');
       }
 
-      container.innerHTML = groups.map((g, gIdx) => {
-        const recordsHtml = g.records.map(c => {
-          const isCancelled = !!c.is_cancelled;
-          const itemsSummary = Array.isArray(c.items_summary) && c.items_summary.length > 0
-            ? `<div class="flex flex-wrap gap-1 mt-2">
-                ${c.items_summary.map(it => `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">${escapeHtml(it.name)} × ${it.qty}</span>`).join('')}
-              </div>`
-            : `<p class="text-[11px] text-slate-400 mt-1.5">${isCancelled ? '모든 판매 내역이 취소되었습니다.' : '상세 품목 요약 없음 (이전 저장 기록)'}</p>`;
+      const logList = document.getElementById('salesLogList');
+      document.getElementById('logCountBadge').textContent = `${salesLogs.length}건`;
 
-          const statusBadge = isCancelled
-            ? `<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">취소됨</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(c.note || '마감')}</span>`;
-
+      if (salesLogs.length === 0) {
+        logList.innerHTML = `<p class="text-xs app-text-sub text-center py-6">판매 기록이 없습니다.</p>`;
+      } else {
+        logList.innerHTML = salesLogs.map(l => {
+          const badges = (l.items || []).map(i => `<span class="app-sub text-[10px] font-semibold px-2 py-0.5 rounded-md">${escapeHtml(i.name)} × ${i.qty}</span>`).join('');
           return `
-            <div class="p-3.5 ${isCancelled ? 'bg-red-50/40 opacity-75' : 'bg-slate-50/70'} rounded-xl border border-slate-100 space-y-1.5">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${statusBadge}
-                    ${isCancelled ? `<span class="text-[10px] text-slate-500 font-semibold">${escapeHtml(c.note || '마감')}</span>` : ''}
-                    <span class="text-[11px] text-slate-400 tabular-nums">${formatDateTime(c.closed_at)} 종료</span>
-                  </div>
+            <div class="p-3.5 flex items-start justify-between gap-3 ${l.is_cancelled ? 'opacity-55' : ''}">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] app-text-sub font-semibold">${formatDateTime(l.created_at)}</span>
+                  ${l.is_cancelled ? '<span class="text-[10px] bg-red-100 text-red-600 font-bold px-1.5 py-0.5 rounded">취소됨</span>' : ''}
                 </div>
-                <div class="text-right shrink-0 tabular-nums">
-                  <p class="text-sm font-extrabold ${isCancelled ? 'text-slate-400 line-through' : 'text-[#E34A42]'}">${formatMoney(c.total_amount)}</p>
-                  <p class="text-[10px] text-slate-500">${c.total_count}건 · ${c.total_qty}개</p>
-                </div>
+                <div class="flex flex-wrap gap-1">${badges}</div>
+                ${l.is_cancelled && l.cancel_reason ? `<p class="text-[10px] text-red-500">사유: ${escapeHtml(l.cancel_reason)}</p>` : ''}
               </div>
-              ${itemsSummary}
-              ${isCancelled && c.cancel_reason ? `<p class="text-[11px] text-red-600/90 font-medium">취소 사유: ${escapeHtml(c.cancel_reason)}</p>` : ''}
-              <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-200/60">
-                <button type="button" onclick="openEditClosingNoteModal('${c.id}')"
-                  class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition">
-                  비고 수정
-                </button>
-                ${isCancelled
-                  ? `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-400">취소 완료</span>`
-                  : `<button type="button" onclick="requestDeleteClosing('${c.id}')"
-                      class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
-                      취소
-                    </button>`
-                }
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span class="text-sm font-extrabold text-[#E34A42] tabular-nums">${formatMoney(l.total_amount)}</span>
+                ${!l.is_cancelled ? `
+                  <button type="button" onclick="openCancelSaleModal('${escapeHtml(l.id)}')"
+                    class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold">취소</button>
+                ` : ''}
               </div>
             </div>
           `;
         }).join('');
-
-        return `
-          <details class="group" ${gIdx === 0 ? 'open' : ''}>
-            <summary class="list-none cursor-pointer px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-sm font-extrabold text-[#0D1B36] tabular-nums">${escapeHtml(g.date)}</span>
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">${g.records.length}회 마감</span>
-              </div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <div class="text-right tabular-nums">
-                  <p class="text-sm font-extrabold text-[#E34A42]">${formatMoney(g.totalAmount)}</p>
-                  <p class="text-[11px] text-slate-500">${g.totalCount}건 · ${g.totalQty}개</p>
-                </div>
-                <span class="text-xs text-slate-400 group-open:rotate-180 transition-transform">▾</span>
-              </div>
-            </summary>
-            <div class="px-4 pb-4 space-y-2.5">
-              ${recordsHtml}
-            </div>
-          </details>
-        `;
-      }).join('');
+      }
     }
 
-    function openEditClosingNoteModal(closingId) {
-      const target = dailyClosings.find(c => c.id === closingId);
-      if (!target) return;
-      document.getElementById('editClosingId').value = target.id;
-      document.getElementById('editClosingNoteInput').value = target.note || '';
-      document.getElementById('editClosingNoteModal').classList.remove('hidden');
-      document.getElementById('editClosingNoteInput').focus();
+    function openCancelSaleModal(logId) {
+      const log = salesLogs.find(l => l.id === logId);
+      if (!log || log.is_cancelled) return;
+      document.getElementById('cancelModalTitle').textContent = '개별 판매 취소';
+      document.getElementById('cancelModalDesc').textContent = `${formatDateTime(log.created_at)} 판매 건(${formatMoney(log.total_amount)})을 취소하고 재고를 복구합니다.`;
+      document.getElementById('cancelReasonInput').value = '';
+      document.getElementById('cancelModalConfirmBtn').onclick = () => executeCancelSale(logId);
+      openModal('cancelReasonModal');
     }
 
-    function closeEditClosingNoteModal() {
-      document.getElementById('editClosingNoteModal').classList.add('hidden');
-    }
+    async function executeCancelSale(logId) {
+      const reason = document.getElementById('cancelReasonInput').value.trim() || '사용자 취소';
+      const nowIso = new Date().toISOString();
+      const log = salesLogs.find(l => l.id === logId);
+      if (!log) return;
 
-    async function saveEditClosingNote() {
-      const id = document.getElementById('editClosingId').value;
-      const newNote = document.getElementById('editClosingNoteInput').value.trim() || '판매 종료';
-      const idx = dailyClosings.findIndex(c => c.id === id);
-      if (idx === -1) return;
+      log.is_cancelled = true;
+      log.cancelled_at = nowIso;
+      log.cancel_reason = reason;
 
-      dailyClosings[idx] = { ...dailyClosings[idx], note: newNote };
+      (log.items || []).forEach(it => {
+        const p = products.find(prod => prod.id === it.product_id);
+        if (p && p.stock !== null && p.stock !== undefined) {
+          p.stock += Number(it.qty || 0);
+        }
+      });
 
       if (isCloudMode && sbClient) {
         try {
-          const { error } = await sbClient.from('daily_closings').update({ note: newNote }).eq('id', id);
-          if (error) throw error;
+          const { error: lErr } = await sbClient.from('sales_logs').update({
+            is_cancelled: true,
+            cancelled_at: nowIso,
+            cancel_reason: reason
+          }).eq('id', logId);
+          if (lErr) throw lErr;
+
+          for (const it of (log.items || [])) {
+            const p = products.find(prod => prod.id === it.product_id);
+            if (p && p.stock !== null && p.stock !== undefined) {
+              const { error: rpcErr } = await sbClient.rpc('adjust_product_stock', {
+                p_id: p.id,
+                p_delta: Number(it.qty || 0)
+              });
+              if (rpcErr) throw rpcErr;
+            }
+          }
         } catch (err) {
-          console.error('마감 비고 수정 서버 오류:', err);
-          showToast('서버에 비고 수정을 저장하지 못했습니다.');
+          console.error('판매 취소 동기화 오류:', err);
+          showToast('서버 취소 오류로 최신 상태로 되돌립니다.');
+          await loadCloudData().catch(() => {});
+        }
+      } else {
+        saveLocalLogs();
+        saveLocalProducts();
+      }
+
+      closeModal('cancelReasonModal');
+      renderAll();
+      showToast('판매가 취소되고 재고가 복구되었습니다.');
+    }
+
+    function openCancelClosingModal(closingId) {
+      const c = dailyClosings.find(item => item.id === closingId);
+      if (!c || c.is_cancelled) return;
+      document.getElementById('cancelModalTitle').textContent = '마감 전체 취소';
+      document.getElementById('cancelModalDesc').textContent = `"${c.note || c.date}" 마감 내역(${formatMoney(c.total_amount)})과 포함된 모든 판매 건을 취소하고 재고를 복구합니다.`;
+      document.getElementById('cancelReasonInput').value = '';
+      document.getElementById('cancelModalConfirmBtn').onclick = () => executeCancelClosing(closingId);
+      openModal('cancelReasonModal');
+    }
+
+    async function executeCancelClosing(closingId) {
+      const reason = document.getElementById('cancelReasonInput').value.trim() || '마감 취소';
+      const nowIso = new Date().toISOString();
+      const c = dailyClosings.find(item => item.id === closingId);
+      if (!c) return;
+
+      c.is_cancelled = true;
+      c.cancelled_at = nowIso;
+      c.cancel_reason = reason;
+
+      const linkedLogs = salesLogs.filter(l => l.closing_id === closingId && !l.is_cancelled);
+      const restoreMap = {};
+
+      linkedLogs.forEach(log => {
+        log.is_cancelled = true;
+        log.cancelled_at = nowIso;
+        log.cancel_reason = reason;
+        (log.items || []).forEach(it => {
+          const p = products.find(prod => prod.id === it.product_id);
+          if (p && p.stock !== null && p.stock !== undefined) {
+            const q = Number(it.qty || 0);
+            p.stock += q;
+            restoreMap[p.id] = (restoreMap[p.id] || 0) + q;
+          }
+        });
+      });
+
+      if (isCloudMode && sbClient) {
+        try {
+          await sbClient.from('daily_closings').update({
+            is_cancelled: true,
+            cancelled_at: nowIso,
+            cancel_reason: reason
+          }).eq('id', closingId);
+
+          if (linkedLogs.length > 0) {
+            await sbClient.from('sales_logs').update({
+              is_cancelled: true,
+              cancelled_at: nowIso,
+              cancel_reason: reason
+            }).in('id', linkedLogs.map(l => l.id));
+          }
+
+          for (const [pid, delta] of Object.entries(restoreMap)) {
+            await sbClient.rpc('adjust_product_stock', { p_id: pid, p_delta: delta });
+          }
+        } catch (err) {
+          console.error('마감 취소 동기화 오류:', err);
+          showToast('서버 취소 오류로 최신 상태로 되돌립니다.');
+          await loadCloudData().catch(() => {});
         }
       } else {
         saveLocalClosings();
+        saveLocalLogs();
+        saveLocalProducts();
       }
 
-      closeEditClosingNoteModal();
-      renderDailyClosings();
-      showToast('마감 비고가 수정되었습니다.');
+      closeModal('cancelReasonModal');
+      renderAll();
+      showToast('마감이 취소되고 재고가 복구되었습니다.');
     }
 
-    function requestDeleteClosing(closingId) {
-      const target = dailyClosings.find(c => c.id === closingId);
-      if (!target || target.is_cancelled) return;
-      openConfirmModal(
-        '마감 전체 취소',
-        `${target.date} (${target.note || '마감'}) 회차를 취소하시겠습니까?\n해당 회차의 상세 판매 로그도 모두 '취소됨'으로 표시되며, 재고가 자동 복구됩니다.`,
-        async (reason) => {
-          const cancelledAt = new Date().toISOString();
-          const cancelReason = reason || null;
-          const relatedLogs = salesLogs.filter(l => l.closing_id === closingId && !l.is_cancelled);
-
-          // 연결된 판매 로그들의 재고 복구 및 취소 상태 표시
-          for (const log of relatedLogs) {
-            for (const it of (log.items || [])) {
-              const p = products.find(prod => prod.id === it.product_id);
-              if (p && p.stock !== null && p.stock !== undefined) {
-                p.stock = Number(p.stock) + Number(it.qty || 0);
-                if (isCloudMode && sbClient) {
-                  try {
-                    const { error: stockErr } = await sbClient.from('products').update({ stock: p.stock }).eq('id', p.id);
-                    if (stockErr) throw stockErr;
-                  } catch (err) {
-                    console.error('재고 복구 서버 오류:', err);
-                  }
-                }
-              }
-            }
-            const lIdx = salesLogs.findIndex(l => l.id === log.id);
-            if (lIdx !== -1) {
-              salesLogs[lIdx] = { ...salesLogs[lIdx], is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason };
-            }
-            if (isCloudMode && sbClient) {
-              try {
-                const { error: updErr } = await sbClient
-                  .from('sales_logs')
-                  .update({ is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason })
-                  .eq('id', log.id);
-                if (updErr) throw updErr;
-              } catch (err) {
-                console.error('판매 로그 취소 서버 오류:', err);
-              }
-            }
-          }
-
-          // 마감 요약도 삭제 대신 취소 상태로 보존
-          const cIdx = dailyClosings.findIndex(c => c.id === closingId);
-          if (cIdx !== -1) {
-            dailyClosings[cIdx] = {
-              ...dailyClosings[cIdx],
-              is_cancelled: true,
-              cancelled_at: cancelledAt,
-              cancel_reason: cancelReason,
-              total_count: 0,
-              total_qty: 0,
-              total_amount: 0,
-              items_summary: []
-            };
-          }
-
-          if (isCloudMode && sbClient) {
-            try {
-              const { error } = await sbClient
-                .from('daily_closings')
-                .update({ is_cancelled: true, cancelled_at: cancelledAt, cancel_reason: cancelReason, total_count: 0, total_qty: 0, total_amount: 0, items_summary: [] })
-                .eq('id', closingId);
-              if (error) throw error;
-            } catch (err) {
-              console.error('마감 취소 서버 오류:', err);
-              showToast('서버에서 마감 취소를 저장하지 못했습니다.');
-            }
-          } else {
-            saveLocalProducts();
-            saveLocalLogs();
-            saveLocalClosings();
-          }
-
-          renderAll();
-          showToast('마감 회차와 상세 판매 로그가 모두 취소 처리되었습니다.');
-        },
-        '전체 취소',
-        { showReasonInput: true, reasonPlaceholder: '예: 마감 오기재, 전체 환불, 테스트 취소' }
-      );
-    }
-
-    function renderSalesLogs() {
-      const container = document.getElementById('salesLogList');
-      const countLabel = document.getElementById('logCountLabel');
-      if (!container) return;
-
-      if (countLabel) {
-        const cancelledCount = salesLogs.filter(l => l.is_cancelled).length;
-        countLabel.textContent = cancelledCount > 0
-          ? `${salesLogs.length}건 (취소 ${cancelledCount}건)`
-          : `${salesLogs.length}건`;
-      }
-
-      if (salesLogs.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">저장된 판매 로그가 없습니다.</div>`;
-        return;
-      }
-
-      container.innerHTML = salesLogs.map(log => {
-        const isCancelled = !!log.is_cancelled;
-        const itemsHtml = (log.items || []).map(it =>
-          `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md ${isCancelled ? 'line-through opacity-60' : ''}">${escapeHtml(it.name)} × ${it.qty}</span>`
-        ).join(' ');
-
-        return `
-          <div class="p-4 flex items-start justify-between gap-3 transition ${isCancelled ? 'bg-red-50/30 opacity-75' : 'hover:bg-slate-50/70'}">
-            <div class="min-w-0 space-y-1.5">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[11px] font-bold text-slate-400 tabular-nums">${formatDateTime(log.created_at)}</span>
-                <span class="text-[11px] font-semibold text-slate-500">총 ${log.total_qty}개</span>
-                ${isCancelled ? `<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">판매 취소됨</span>` : ''}
-              </div>
-              <div class="flex flex-wrap gap-1">${itemsHtml}</div>
-              ${isCancelled && log.cancel_reason ? `<p class="text-[11px] text-red-600/90 font-medium">취소 사유: ${escapeHtml(log.cancel_reason)}</p>` : ''}
-            </div>
-            <div class="flex flex-col items-end gap-1.5 shrink-0">
-              <p class="text-sm font-extrabold tabular-nums ${isCancelled ? 'text-slate-400 line-through' : 'text-[#E34A42]'}">${formatMoney(log.total_amount)}</p>
-              ${isCancelled
-                ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-400">취소 완료</span>`
-                : `<button type="button" onclick="requestCancelSale('${log.id}')"
-                    class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[11px] font-bold text-red-600 transition">
-                    취소
-                  </button>`
-              }
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function requestClearLocalLogs() {
-      if (isCloudMode) {
-        showToast('실시간 서버 모드에서는 DB에서 직접 관리해 주세요.');
-        return;
-      }
-      openConfirmModal(
-        '판매 기록 초기화',
-        '저장된 모든 판매 로그와 일자별 마감 요약을 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.',
-        () => {
-          salesLogs = [];
-          dailyClosings = [];
-          lastResetAt = null;
-          localStorage.removeItem(STORAGE_KEYS.lastResetAt);
-          saveLocalLogs();
-          saveLocalClosings();
-          renderAll();
-          showToast('판매 기록이 초기화되었습니다.');
-        },
-        '전체 삭제'
-      );
-    }
-
-    // ==================== CSV 다운로드 ====================
+    // ==================== CSV 내보내기 ====================
     function downloadCSV(filename, rows) {
-      const csvContent = '\uFEFF' + rows
-        .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1878,119 +1351,60 @@
     }
 
     function exportClosingsCSV() {
-      if (dailyClosings.length === 0) {
-        showToast('내보낼 마감 요약이 없습니다.');
-        return;
-      }
-      const rows = [
-        ['날짜', '종료시각', '상태', '취소사유', '비고', '판매건수', '총수량', '총판매액'],
-        ...dailyClosings.map(c => [
-          c.date,
-          formatDateTime(c.closed_at),
-          c.is_cancelled ? '취소됨' : '정상',
-          c.is_cancelled ? (c.cancel_reason || '') : '',
-          c.note || '',
-          c.total_count,
-          c.total_qty,
-          c.total_amount
-        ])
-      ];
-      downloadCSV(`APOSTLES_마감요약_${getTodayDateString()}.csv`, rows);
-      showToast('마감 요약 CSV 파일을 저장했습니다.');
-    }
-
-    function exportCSV() {
-      if (salesLogs.length === 0) {
-        showToast('내보낼 판매 로그가 없습니다.');
-        return;
-      }
-      const rows = [['일시', '상태', '취소사유', '품목', '카테고리', '단가', '수량', '금액']];
-      salesLogs.forEach(log => {
-        const status = log.is_cancelled ? '취소됨' : '정상';
-        const reason = log.is_cancelled ? (log.cancel_reason || '') : '';
-        (log.items || []).forEach(it => {
-          rows.push([
-            formatDateTime(log.created_at),
-            status,
-            reason,
-            it.name,
-            it.category || '',
-            it.price,
-            it.qty,
-            Number(it.price) * Number(it.qty)
-          ]);
-        });
+      const rows = [['날짜', '종료시각', '메모', '건수', '수량', '판매액', '품목요약', '취소여부', '취소사유']];
+      dailyClosings.forEach(c => {
+        const items = (c.items_summary || []).map(i => `${i.name}x${i.qty}`).join(' / ');
+        rows.push([c.date, formatDateTime(c.closed_at), c.note, c.total_count, c.total_qty, c.total_amount, items, c.is_cancelled ? 'Y' : 'N', c.cancel_reason || '']);
       });
-      downloadCSV(`APOSTLES_상세판매로그_${getTodayDateString()}.csv`, rows);
-      showToast('상세 판매 로그 CSV 파일을 저장했습니다.');
+      downloadCSV(`apostles_마감요약_${getTodayDateString()}.csv`, rows);
     }
 
-    // ==================== 테마 관리 ====================
-    function applyTheme(theme) {
-      const validTheme = ['light', 'dark', 'warm'].includes(theme) ? theme : 'light';
-      document.body.setAttribute('data-theme', validTheme);
-      updateThemeButtons(validTheme);
-    }
-
-    function setTheme(theme) {
-      const validTheme = ['light', 'dark', 'warm'].includes(theme) ? theme : 'light';
-      localStorage.setItem(STORAGE_KEYS.theme, validTheme);
-      applyTheme(validTheme);
-      const labelMap = { light: '라이트(기본)', dark: '다크 모드', warm: '웜 모드' };
-      showToast(`${labelMap[validTheme]} 테마가 적용되었습니다.`);
-    }
-
-    function updateThemeButtons(activeTheme) {
-      ['light', 'dark', 'warm'].forEach(t => {
-        const btn = document.getElementById(`themeBtn-${t}`);
-        if (!btn) return;
-        if (t === activeTheme) {
-          btn.className = 'theme-option-btn py-2.5 px-2 rounded-xl border-2 border-[#E34A42] bg-rose-50 text-[#E34A42] text-xs font-bold flex flex-col items-center gap-1 transition';
-        } else {
-          btn.className = 'theme-option-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs font-semibold flex flex-col items-center gap-1 hover:bg-slate-100 transition';
-        }
+    function exportSalesLogsCSV() {
+      const rows = [['판매시각', '총수량', '총금액', '품목상세', '취소여부', '취소사유']];
+      salesLogs.forEach(l => {
+        const items = (l.items || []).map(i => `${i.name}x${i.qty}`).join(' / ');
+        rows.push([formatDateTime(l.created_at), l.total_qty, l.total_amount, items, l.is_cancelled ? 'Y' : 'N', l.cancel_reason || '']);
       });
+      downloadCSV(`apostles_상세판매로그_${getTodayDateString()}.csv`, rows);
     }
 
-    // ==================== 설정 모달 ====================
+    // ==================== 설정 모달 동작 ====================
     function openSettingsModal() {
-      const currentTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
-      updateThemeButtons(currentTheme);
-      document.getElementById('cfgUrl').value = localStorage.getItem(STORAGE_KEYS.sbUrl) || '';
-      document.getElementById('cfgKey').value = localStorage.getItem(STORAGE_KEYS.sbKey) || '';
-      document.getElementById('settingsModal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('sbUrlInput').value = localStorage.getItem(STORAGE_KEYS.sbUrl) || '';
+      document.getElementById('sbKeyInput').value = localStorage.getItem(STORAGE_KEYS.sbKey) || '';
+      openModal('settingsModal');
     }
 
     async function saveSupabaseConfig() {
-      const url = document.getElementById('cfgUrl').value.trim();
-      const key = document.getElementById('cfgKey').value.trim();
+      const url = document.getElementById('sbUrlInput').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('sbKeyInput').value.trim();
+
       if (!url || !key) {
-        showToast('URL과 Anon Key를 모두 입력해 주세요.');
+        showToast('URL과 Key를 모두 입력해 주세요.');
         return;
       }
+
       localStorage.setItem(STORAGE_KEYS.sbUrl, url);
       localStorage.setItem(STORAGE_KEYS.sbKey, key);
-      closeSettingsModal();
+      closeModal('settingsModal');
+
       await initApp();
-      showToast('Supabase 실시간 서버에 연결되었습니다.');
+      if (isCloudMode) {
+        showToast('Supabase 실시간 서버에 연결되었습니다.');
+      } else {
+        showToast('연결에 실패했습니다. URL과 Key를 확인해 주세요.');
+      }
     }
 
-    function disconnectSupabase() {
+    async function switchToLocalMode() {
       localStorage.removeItem(STORAGE_KEYS.sbUrl);
       localStorage.removeItem(STORAGE_KEYS.sbKey);
-      sbClient = null;
-      isCloudMode = false;
-      closeSettingsModal();
-      loadLocalData();
-      updateModeBadge();
-      renderAll();
+      closeModal('settingsModal');
+      await initApp();
       showToast('로컬 테스트 모드로 전환되었습니다.');
     }
 
+    // ==================== 앱 시작 ====================
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
