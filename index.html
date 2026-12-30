@@ -215,14 +215,24 @@
         <div id="closingList" class="p-3.5 space-y-2.5"></div>
       </div>
 
-      <!-- 상세 판매 로그 (날짜 토글 + 검색 필터 포함) -->
+      <!-- 상세 판매 로그 (접기/펼치기 아코디언 + 날짜 토글 + 검색 필터) -->
       <div class="app-card border rounded-2xl overflow-hidden">
-        <div class="px-4 py-3 border-b app-border space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="toggleSalesLogAccordion()"
+          class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:opacity-90 active:opacity-80 transition">
+          <div class="flex items-center gap-2">
             <h3 class="text-sm font-extrabold">상세 판매 로그</h3>
             <span id="logCountBadge" class="text-xs app-text-sub font-semibold">0건</span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-bold app-text-sub">
+            <span id="salesLogToggleText">펼치기</span>
+            <svg id="salesLogToggleIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </button>
+
+        <div id="salesLogAccordionBody" class="hidden border-t app-border">
+          <div class="px-4 py-3 border-b app-border flex flex-wrap items-center gap-2">
             <div class="inline-flex rounded-xl app-sub p-0.5 text-[11px] shrink-0">
               <button type="button" id="logFilterAllBtn" onclick="setLogDateFilter('all')"
                 class="px-2.5 py-1.5 rounded-lg font-extrabold bg-white text-[#0D1B36] shadow-sm transition">전체</button>
@@ -241,8 +251,8 @@
                 class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] app-text-sub font-bold px-1">✕</button>
             </div>
           </div>
+          <div id="salesLogList" class="divide-y divide-slate-100"></div>
         </div>
-        <div id="salesLogList" class="divide-y divide-slate-100"></div>
       </div>
     </section>
   </main>
@@ -576,6 +586,7 @@
     let selectedCategory = '전체';
     let hideSoldOut = false;
     let logDateFilter = 'all'; // 'all' | 'today'
+    let isSalesLogOpen = false; // 상세 판매 로그 기본 접힘 상태
     let lastResetAt = null;
     let sbClient = null;
     let realtimeChannel = null;
@@ -654,6 +665,23 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== 상세 판매 로그 접기 / 펼치기 ====================
+    function toggleSalesLogAccordion() {
+      isSalesLogOpen = !isSalesLogOpen;
+      const body = document.getElementById('salesLogAccordionBody');
+      const text = document.getElementById('salesLogToggleText');
+      const icon = document.getElementById('salesLogToggleIcon');
+      if (isSalesLogOpen) {
+        body.classList.remove('hidden');
+        text.textContent = '접기';
+        icon.classList.add('rotate-180');
+      } else {
+        body.classList.add('hidden');
+        text.textContent = '펼치기';
+        icon.classList.remove('rotate-180');
+      }
     }
 
     // ==================== 즐겨찾기 관리 ====================
