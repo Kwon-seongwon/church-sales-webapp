@@ -179,7 +179,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 app-card border rounded-2xl p-3.5">
         <div>
           <h2 class="text-sm font-extrabold">판매 정산 &amp; 내보내기</h2>
-          <p class="text-[11px] app-text-sub">한눈에 보는 PNG 정산 이미지 또는 엑셀용 CSV로 저장합니다.</p>
+          <p class="text-[11px] app-text-sub">아이폰·갤럭시 모두 편리하게 PNG 정산 이미지 또는 CSV로 저장합니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="downloadCurrentSummaryImage()"
@@ -520,6 +520,32 @@
     </div>
   </div>
 
+  <!-- 7. 정산 이미지 미리보기 모달 (아이폰 · 갤럭시 · PC 공통 지원) -->
+  <div id="imagePreviewModal" class="hidden fixed inset-0 z-[55] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-md w-full p-4 space-y-3 shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-extrabold">정산 이미지 저장 / 공유</h3>
+        <button type="button" onclick="closeModal('imagePreviewModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
+      </div>
+      <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] text-blue-800 leading-snug shrink-0">
+        <p id="imageSaveGuideText" class="font-bold">아래 이미지를 길게 꾹 눌러 사진(갤러리)에 저장하거나 공유 버튼을 눌러주세요.</p>
+      </div>
+      <div class="overflow-y-auto rounded-2xl border app-border bg-[#F4F6FA] p-2 flex-1 min-h-0">
+        <img id="previewSummaryImg" src="" alt="정산 요약 이미지" class="w-full h-auto rounded-xl shadow-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2 shrink-0 pt-1">
+        <button type="button" id="shareSummaryImgBtn" onclick="shareCurrentPreviewImage()"
+          class="py-2.5 px-3 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-xs font-extrabold active:scale-95 transition">
+          공유 / 사진 저장
+        </button>
+        <button type="button" onclick="downloadCurrentPreviewImage()"
+          class="py-2.5 px-3 rounded-xl bg-[#0D1B36] hover:opacity-90 text-white text-xs font-extrabold active:scale-95 transition">
+          파일 다운로드
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ==================== 상태 및 상수 ====================
     const STORAGE_KEYS = {
@@ -557,6 +583,10 @@
     let isCloudMode = false;
     let isOnline = navigator.onLine;
     let pendingDeleteProductId = null;
+
+    // 정산 이미지 미리보기 상태
+    let currentPreviewDataUrl = '';
+    let currentPreviewFilename = '';
 
     // ==================== 유틸리티 ====================
     function generateId(prefix) {
@@ -1391,7 +1421,7 @@
       showToast('판매 종료 및 마감 요약(남은 재고 포함)이 저장되었습니다.');
     }
 
-    // ==================== 정산 요약 이미지(PNG) 생성 & 다운로드 (긴 품목명 말줄임 적용) ====================
+    // ==================== 정산 요약 이미지(PNG) 미리보기 / 공유 / 다운로드 (아이폰 · 갤럭시 공통) ====================
     function generateSummaryImage({ title, subtitle, totalCount, totalQty, totalAmount, itemsSummary, stockSnapshot, filename }) {
       const width = 760;
       const itemRows = itemsSummary && itemsSummary.length > 0 ? itemsSummary : [];
@@ -1545,12 +1575,54 @@
       ctx.textAlign = 'center';
       ctx.fillText(`생성 시각: ${formatDateTime(new Date().toISOString())}  ·  Apostles 스토어`, width / 2, height - 42);
 
-      // 다운로드 실행
+      // 미리보기 모달 표시
+      currentPreviewDataUrl = canvas.toDataURL('image/png');
+      currentPreviewFilename = filename;
+      document.getElementById('previewSummaryImg').src = currentPreviewDataUrl;
+
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      const guideEl = document.getElementById('imageSaveGuideText');
+      if (isIOS) {
+        guideEl.textContent = '아이폰: 이미지를 길게 눌러 "사진에 저장"하거나, 아래 "공유 / 사진 저장" 버튼을 누르세요.';
+      } else if (isAndroid) {
+        guideEl.textContent = '갤럭시: 이미지를 길게 눌러 "이미지 다운로드"하거나, 아래 "파일 다운로드"를 누르면 갤러리에 저장됩니다.';
+      } else {
+        guideEl.textContent = '아래 "파일 다운로드" 버튼을 눌러 PNG 파일로 저장하거나 공유할 수 있습니다.';
+      }
+
+      openModal('imagePreviewModal');
+    }
+
+    async function shareCurrentPreviewImage() {
+      if (!currentPreviewDataUrl) return;
+      try {
+        const res = await fetch(currentPreviewDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], currentPreviewFilename || 'apostles_summary.png', { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Apostles 스토어 정산 요약'
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.error('공유 오류:', err);
+      }
+      // Web Share 미지원 브라우저에서는 일반 다운로드로 대체
+      downloadCurrentPreviewImage();
+    }
+
+    function downloadCurrentPreviewImage() {
+      if (!currentPreviewDataUrl) return;
       const link = document.createElement('a');
-      link.download = filename;
-      link.href = canvas.toDataURL('image/png');
+      link.download = currentPreviewFilename || 'apostles_summary.png';
+      link.href = currentPreviewDataUrl;
       link.click();
-      showToast('판매 정산 이미지(PNG)가 저장되었습니다.');
+      showToast('정산 이미지(PNG) 파일이 저장되었습니다.');
     }
 
     function downloadCurrentSummaryImage() {
