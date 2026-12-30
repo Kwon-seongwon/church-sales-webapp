@@ -1290,7 +1290,7 @@
       const log = salesLogs.find(l => l.id === logId);
       if (!log || log.is_cancelled) return;
       document.getElementById('cancelModalTitle').textContent = '개별 판매 취소';
-      document.getElementById('cancelModalDesc').textContent = `${formatDateTime(log.created_at)} 판매 건(${formatMoney(log.total_amount)})을 취소하고 재고를 복구합니다.`;
+      document.getElementById('cancelModalDesc').textContent = `${formatDateTime(log.created_at)} 판매 건(${formatMoney(log.total_amount)})을 취소하고 재고와 마감 요약을 자동 복구/재계산합니다.`;
       document.getElementById('cancelReasonInput').value = '';
       document.getElementById('cancelModalConfirmBtn').onclick = () => executeCancelSale(logId);
       openModal('cancelReasonModal');
@@ -1313,6 +1313,42 @@
         }
       });
 
+      const hasClosing = Boolean(log.closing_id);
+      if (hasClosing && !isCloudMode) {
+        const closing = dailyClosings.find(c => c.id === log.closing_id);
+        if (closing && !closing.is_cancelled) {
+          const remainingLogs = salesLogs.filter(l => l.closing_id === closing.id && !l.is_cancelled);
+          const summaryMap = {};
+          let newCount = remainingLogs.length;
+          let newQty = 0;
+          let newAmount = 0;
+
+          remainingLogs.forEach(rl => {
+            newQty += Number(rl.total_qty || 0);
+            newAmount += Number(rl.total_amount || 0);
+            (rl.items || []).forEach(it => {
+              const key = it.product_id || it.name;
+              if (!summaryMap[key]) {
+                summaryMap[key] = { name: it.name, price: it.price, qty: 0, subtotal: 0 };
+              }
+              summaryMap[key].qty += Number(it.qty || 0);
+              summaryMap[key].subtotal += Number(it.subtotal || 0);
+            });
+          });
+
+          closing.total_count = newCount;
+          closing.total_qty = newQty;
+          closing.total_amount = newAmount;
+          closing.items_summary = Object.values(summaryMap);
+
+          if (newCount === 0) {
+            closing.is_cancelled = true;
+            closing.cancelled_at = nowIso;
+            closing.cancel_reason = '포함된 모든 판매 건 취소';
+          }
+        }
+      }
+
       if (isCloudMode && sbClient) {
         try {
           const { error: lErr } = await sbClient.from('sales_logs').update({
@@ -1321,6 +1357,13 @@
             cancel_reason: reason
           }).eq('id', logId);
           if (lErr) throw lErr;
+
+          if (hasClosing) {
+            const { error: rpcCloseErr } = await sbClient.rpc('recalculate_daily_closing', {
+              p_closing_id: log.closing_id
+            });
+            if (rpcCloseErr) throw rpcCloseErr;
+          }
 
           for (const it of (log.items || [])) {
             const p = products.find(prod => prod.id === it.product_id);
@@ -1332,6 +1375,8 @@
               if (rpcErr) throw rpcErr;
             }
           }
+
+          await loadCloudData();
         } catch (err) {
           console.error('판매 취소 동기화 오류:', err);
           showToast('서버 취소 오류로 최신 상태로 되돌립니다.');
@@ -1340,11 +1385,12 @@
       } else {
         saveLocalLogs();
         saveLocalProducts();
+        if (hasClosing) saveLocalClosings();
       }
 
       closeModal('cancelReasonModal');
       renderAll();
-      showToast('판매가 취소되고 재고가 복구되었습니다.');
+      showToast(hasClosing ? '판매 취소 및 마감 요약·재고가 함께 반영되었습니다.' : '판매가 취소되고 재고가 복구되었습니다.');
     }
 
     function openCancelClosingModal(closingId) {
