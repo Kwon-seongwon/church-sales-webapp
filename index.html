@@ -288,7 +288,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <p class="text-xs font-extrabold text-red-600">판매 기록 초기화</p>
-            <p class="text-[11px] app-text-sub mt-0.5">모든 판매 로그와 마감 요약이 삭제됩니다. (품목·재고 유지)</p>
+            <p class="text-[11px] app-text-sub mt-0.5">모든 판매 로그와 마감 요약이 삭제됩니다. (재고 복구 선택 가능)</p>
           </div>
           <button type="button" onclick="openResetSalesLogsModal()"
             class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition">
@@ -416,7 +416,7 @@
     </div>
   </div>
 
-  <!-- 6. 판매 기록 초기화 확인 모달 (체크박스 안전장치) -->
+  <!-- 6. 판매 기록 초기화 확인 모달 (체크박스 안전장치 + 재고 복구 선택) -->
   <div id="resetSalesLogsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="app-card border border-red-200 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center gap-2">
@@ -425,13 +425,23 @@
       </div>
       <div class="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs text-red-700 leading-relaxed space-y-1">
         <p class="font-extrabold">초기화하면 되돌릴 수 없습니다.</p>
-        <p>모든 상세 판매 로그, 일자별 마감 요약, 품목 판매 현황이 영구적으로 삭제됩니다. (등록된 품목과 현재 재고는 유지됩니다.)</p>
+        <p>모든 상세 판매 로그, 일자별 마감 요약, 품목 판매 현황이 영구적으로 삭제됩니다.</p>
       </div>
-      <label class="flex items-center gap-2.5 p-2.5 rounded-xl app-sub cursor-pointer select-none">
-        <input type="checkbox" id="resetConfirmCheckbox" onchange="toggleResetConfirmBtn()"
-          class="w-4 h-4 accent-red-600 rounded cursor-pointer" />
-        <span class="text-xs font-bold">위 사항을 확인했습니다.</span>
-      </label>
+      <div class="space-y-2">
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer select-none">
+          <input type="checkbox" id="resetRestoreStockCheckbox"
+            class="w-4 h-4 mt-0.5 accent-amber-600 rounded cursor-pointer shrink-0" />
+          <div class="text-xs leading-snug">
+            <p class="font-extrabold text-amber-800">재고도 함께 복구하시겠습니까?</p>
+            <p class="text-[11px] text-amber-700 mt-0.5">체크하면 취소되지 않은 판매 수량만큼 재고를 되돌립니다. (미체크 시 현재 재고 유지)</p>
+          </div>
+        </label>
+        <label class="flex items-center gap-2.5 p-2.5 rounded-xl app-sub cursor-pointer select-none">
+          <input type="checkbox" id="resetConfirmCheckbox" onchange="toggleResetConfirmBtn()"
+            class="w-4 h-4 accent-red-600 rounded cursor-pointer shrink-0" />
+          <span class="text-xs font-bold">위 사항을 확인했습니다.</span>
+        </label>
+      </div>
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeModal('resetSalesLogsModal')"
           class="px-4 py-2.5 rounded-xl app-sub text-xs font-bold">취소</button>
@@ -1572,10 +1582,10 @@
       showToast('로컬 테스트 모드로 전환되었습니다.');
     }
 
-    // ==================== 판매 기록 초기화 (안전장치) ====================
+    // ==================== 판매 기록 초기화 (안전장치 + 재고 복구 선택) ====================
     function openResetSalesLogsModal() {
-      const checkbox = document.getElementById('resetConfirmCheckbox');
-      checkbox.checked = false;
+      document.getElementById('resetRestoreStockCheckbox').checked = false;
+      document.getElementById('resetConfirmCheckbox').checked = false;
       toggleResetConfirmBtn();
       openModal('resetSalesLogsModal');
     }
@@ -1595,11 +1605,33 @@
       const checked = document.getElementById('resetConfirmCheckbox').checked;
       if (!checked) return;
 
+      const shouldRestoreStock = document.getElementById('resetRestoreStockCheckbox').checked;
       const btn = document.getElementById('confirmResetSalesLogsBtn');
       btn.disabled = true;
 
+      // 복구할 재고 수량 계산 (취소되지 않은 판매 건만 합산)
+      const restoreMap = {};
+      if (shouldRestoreStock) {
+        salesLogs.forEach(log => {
+          if (log.is_cancelled) return;
+          (log.items || []).forEach(it => {
+            const p = products.find(prod => prod.id === it.product_id);
+            if (p && p.stock !== null && p.stock !== undefined) {
+              const q = Number(it.qty || 0);
+              if (q > 0) restoreMap[p.id] = (restoreMap[p.id] || 0) + q;
+            }
+          });
+        });
+      }
+
       if (isCloudMode && sbClient) {
         try {
+          if (shouldRestoreStock) {
+            for (const [pid, delta] of Object.entries(restoreMap)) {
+              const { error: rpcErr } = await sbClient.rpc('adjust_product_stock', { p_id: pid, p_delta: delta });
+              if (rpcErr) throw rpcErr;
+            }
+          }
           const { error: logErr } = await sbClient.from('sales_logs').delete().neq('id', '');
           if (logErr) throw logErr;
           const { error: closeErr } = await sbClient.from('daily_closings').delete().neq('id', '');
@@ -1614,6 +1646,16 @@
         }
       }
 
+      if (shouldRestoreStock) {
+        Object.entries(restoreMap).forEach(([pid, delta]) => {
+          const p = products.find(prod => prod.id === pid);
+          if (p && p.stock !== null && p.stock !== undefined) {
+            p.stock += delta;
+          }
+        });
+        saveLocalProducts();
+      }
+
       salesLogs = [];
       dailyClosings = [];
       lastResetAt = null;
@@ -1624,7 +1666,9 @@
       closeModal('resetSalesLogsModal');
       closeModal('settingsModal');
       renderAll();
-      showToast('모든 판매 기록이 초기화되었습니다.');
+      showToast(shouldRestoreStock
+        ? '판매 기록이 초기화되고 재고가 복구되었습니다.'
+        : '모든 판매 기록이 초기화되었습니다. (현재 재고 유지)');
     }
 
     // ==================== 앱 시작 ====================
