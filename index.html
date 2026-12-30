@@ -313,68 +313,99 @@
         <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
       </div>
 
-      <!-- 화면 테마 -->
-      <div class="space-y-2">
-        <label class="text-xs font-bold app-text-sub">화면 테마</label>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="setTheme('light')" id="themeBtnLight" class="py-2 rounded-xl border text-xs font-bold">라이트</button>
-          <button type="button" onclick="setTheme('dark')" id="themeBtnDark" class="py-2 rounded-xl border text-xs font-bold">다크 모드</button>
-          <button type="button" onclick="setTheme('warm')" id="themeBtnWarm" class="py-2 rounded-xl border text-xs font-bold">웜 모드</button>
+      <!-- 화면 테마 (미니 컬러 미리보기 카드) -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold">화면 테마</label>
+          <span class="text-[11px] app-text-sub font-medium">내 기기에만 적용</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <!-- 라이트 -->
+          <button type="button" onclick="setTheme('light')" id="themeBtnLight"
+            class="group relative p-2.5 rounded-2xl border-2 text-center transition active:scale-95 flex flex-col items-center gap-2">
+            <div class="w-full h-11 rounded-xl bg-[#F4F6FA] border border-slate-200 p-1.5 flex flex-col justify-between shadow-inner">
+              <div class="flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#0D1B36]"></span>
+                <span class="h-1.5 flex-1 rounded-full bg-slate-300"></span>
+              </div>
+              <div class="w-full h-3.5 rounded-md bg-white border border-slate-200 flex items-center justify-end px-1">
+                <span class="w-2 h-2 rounded-full bg-[#E34A42]"></span>
+              </div>
+            </div>
+            <span class="text-[11px] font-extrabold leading-none">라이트</span>
+            <span id="themeCheckLight" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#E34A42] text-white text-[10px] font-black items-center justify-center shadow">✓</span>
+          </button>
+
+          <!-- 다크 모드 -->
+          <button type="button" onclick="setTheme('dark')" id="themeBtnDark"
+            class="group relative p-2.5 rounded-2xl border-2 text-center transition active:scale-95 flex flex-col items-center gap-2">
+            <div class="w-full h-11 rounded-xl bg-[#0B1220] border border-slate-700 p-1.5 flex flex-col justify-between shadow-inner">
+              <div class="flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>
+                <span class="h-1.5 flex-1 rounded-full bg-slate-600"></span>
+              </div>
+              <div class="w-full h-3.5 rounded-md bg-[#131E33] border border-slate-700 flex items-center justify-end px-1">
+                <span class="w-2 h-2 rounded-full bg-[#E34A42]"></span>
+              </div>
+            </div>
+            <span class="text-[11px] font-extrabold leading-none">다크 모드</span>
+            <span id="themeCheckDark" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#E34A42] text-white text-[10px] font-black items-center justify-center shadow">✓</span>
+          </button>
+
+          <!-- 웜 모드 -->
+          <button type="button" onclick="setTheme('warm')" id="themeBtnWarm"
+            class="group relative p-2.5 rounded-2xl border-2 text-center transition active:scale-95 flex flex-col items-center gap-2">
+            <div class="w-full h-11 rounded-xl bg-[#F9F7F3] border border-[#E6DFD3] p-1.5 flex flex-col justify-between shadow-inner">
+              <div class="flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#0D1B36]"></span>
+                <span class="h-1.5 flex-1 rounded-full bg-[#D8CFC2]"></span>
+              </div>
+              <div class="w-full h-3.5 rounded-md bg-white border border-[#E6DFD3] flex items-center justify-end px-1">
+                <span class="w-2 h-2 rounded-full bg-[#E34A42]"></span>
+              </div>
+            </div>
+            <span class="text-[11px] font-extrabold leading-none">웜 모드</span>
+            <span id="themeCheckWarm" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#E34A42] text-white text-[10px] font-black items-center justify-center shadow">✓</span>
+          </button>
         </div>
       </div>
 
-      <!-- 데이터 백업 & 복원 (.json) -->
-      <div class="space-y-2 pt-2 border-t app-border">
-        <div>
-          <p class="text-xs font-extrabold">데이터 백업 및 복원 (JSON)</p>
-          <p class="text-[11px] app-text-sub mt-0.5">품목·재고·판매 기록·마감 내역을 파일로 저장하거나 불러옵니다. 실시간 서버 모드에서는 모든 기기에 즉시 반영되고 알림이 전송됩니다.</p>
-        </div>
+      <!-- 데이터 백업 및 복원 (JSON) -->
+      <div class="pt-3 border-t app-border space-y-2">
+        <p class="text-xs font-extrabold">데이터 백업 및 복원 (JSON)</p>
+        <p class="text-[11px] app-text-sub leading-snug">현재 품목·재고·판매 기록·마감 내역을 파일로 저장하거나 복원합니다. 실시간 서버 모드에서 복원 시 연결된 모든 기기에 알림이 전송됩니다.</p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="exportBackupJSON()"
             class="py-2.5 px-3 rounded-xl bg-[#0D1B36] text-white text-xs font-bold hover:opacity-90 active:scale-95 transition">
             백업 다운로드(.json)
           </button>
-          <button type="button" onclick="document.getElementById('backupFileInput').click()"
-            class="py-2.5 px-3 rounded-xl app-sub border app-border text-xs font-bold hover:opacity-80 active:scale-95 transition">
+          <label class="py-2.5 px-3 rounded-xl app-sub border app-border text-xs font-bold text-center cursor-pointer hover:opacity-80 active:scale-95 transition">
             백업 불러오기
-          </button>
-          <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden" onchange="handleImportBackupJSON(event)" />
+            <input type="file" accept=".json,application/json" onchange="handleImportBackupJSON(event)" class="hidden" />
+          </label>
         </div>
       </div>
 
-      <!-- Supabase 연동 -->
-      <div class="space-y-2.5 pt-2 border-t app-border">
-        <div>
-          <p class="text-xs font-extrabold">Supabase 실시간 DB 연동</p>
-          <p class="text-[11px] app-text-sub mt-0.5">Project URL과 Publishable(Anon) Key를 입력하면 여러 기기에서 실시간으로 자동 동기화됩니다.</p>
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-[11px] font-bold">Supabase Project URL</label>
-          <input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co"
-            class="w-full px-3 py-2 rounded-xl app-sub border app-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-[11px] font-bold">Supabase Anon Public Key (Publishable key)</label>
-          <input type="text" id="sbKeyInput" placeholder="sb_publishable_... 또는 eyJ..."
-            class="w-full px-3 py-2 rounded-xl app-sub border app-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+      <!-- Supabase 실시간 DB 연동 -->
+      <div class="pt-3 border-t app-border space-y-2.5">
+        <p class="text-xs font-extrabold">Supabase 실시간 DB 연동</p>
+        <div class="space-y-2">
+          <input type="text" id="sbUrlInput" placeholder="Project URL (https://xxxx.supabase.co)"
+            class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+          <input type="text" id="sbKeyInput" placeholder="Publishable Key (sb_publishable_... 또는 anon key)"
+            class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
         </div>
       </div>
 
-      <!-- 위험 작업: 판매 기록 초기화 -->
-      <div class="space-y-2 pt-3 border-t app-border">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-extrabold text-red-600">판매 기록 초기화</p>
-            <p class="text-[11px] app-text-sub mt-0.5">모든 판매 로그와 마감 요약이 삭제됩니다. (재고 복구 선택 가능)</p>
-          </div>
-          <button type="button" onclick="openResetSalesLogsModal()"
-            class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition">
-            기록 초기화
-          </button>
-        </div>
+      <!-- 판매 기록 초기화 (위험 구역) -->
+      <div class="pt-3 border-t app-border">
+        <button type="button" onclick="openResetSalesLogsModal()"
+          class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-extrabold active:scale-95 transition">
+          판매 기록 초기화
+        </button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2">
+      <div class="flex items-center justify-between gap-2 pt-1">
         <button type="button" onclick="switchToLocalMode()"
           class="text-xs font-bold text-red-500 hover:underline">로컬 모드로 전환</button>
         <div class="flex items-center gap-2">
@@ -760,11 +791,16 @@
 
       ['Light', 'Dark', 'Warm'].forEach(t => {
         const btn = document.getElementById('themeBtn' + t);
+        const check = document.getElementById('themeCheck' + t);
         if (!btn) return;
         const active = theme === t.toLowerCase();
         btn.className = active
-          ? 'py-2 rounded-xl border-2 border-[#E34A42] text-xs font-extrabold'
-          : 'py-2 rounded-xl border app-border text-xs font-bold app-text-sub';
+          ? 'group relative p-2.5 rounded-2xl border-2 border-[#E34A42] app-card shadow-sm text-center transition active:scale-95 flex flex-col items-center gap-2'
+          : 'group relative p-2.5 rounded-2xl border-2 app-border app-sub opacity-80 hover:opacity-100 text-center transition active:scale-95 flex flex-col items-center gap-2';
+        if (check) {
+          check.classList.toggle('hidden', !active);
+          check.classList.toggle('flex', active);
+        }
       });
     }
 
@@ -2281,6 +2317,7 @@
       await initApp();
       showToast('로컬 테스트 모드로 전환되었습니다.');
     }
+
     // ==================== 판매 기록 초기화 (안전장치 + 재고 복구 선택 + 백업 옵션) ====================
     function openResetSalesLogsModal() {
       document.getElementById('resetBackupFirstCheckbox').checked = true;
