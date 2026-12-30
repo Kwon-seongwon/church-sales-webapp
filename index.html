@@ -243,7 +243,7 @@
   </div>
 
   <!-- 토스트 알림 -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0D1B36] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0D1B36] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl max-w-[90vw] text-center"></div>
 
   <!-- ==================== 모달들 ==================== -->
 
@@ -532,12 +532,12 @@
     }
 
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, duration = 2600) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
     }
 
     function openModal(id) {
@@ -664,18 +664,28 @@
         lastResetAt = localStorage.getItem(STORAGE_KEYS.lastResetAt) || null;
       }
 
+      // 다른 기기 판매로 재고가 줄어들었을 때 수량 조정 + 명확한 알림 표시
+      const adjustedMsgs = [];
       Object.keys(selectedQty).forEach(pid => {
         const p = products.find(item => item.id === pid);
+        const prevQty = selectedQty[pid];
         if (!p) {
           delete selectedQty[pid];
+          adjustedMsgs.push('삭제된 품목 선택 해제');
         } else if (p.stock !== null && p.stock !== undefined) {
           if (p.stock <= 0) {
             delete selectedQty[pid];
-          } else if (selectedQty[pid] > p.stock) {
+            adjustedMsgs.push(`${p.name} 품절로 선택 해제`);
+          } else if (prevQty > p.stock) {
             selectedQty[pid] = p.stock;
+            adjustedMsgs.push(`${p.name} 재고 변동(${prevQty}개 → ${p.stock}개)`);
           }
         }
       });
+
+      if (adjustedMsgs.length > 0) {
+        showToast(`다른 기기 판매 반영: ${adjustedMsgs.join(', ')}`, 3800);
+      }
     }
 
     function loadLocalData() {
