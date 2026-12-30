@@ -193,6 +193,15 @@
         </div>
       </div>
 
+      <!-- 일자별 품목 판매 현황 (하루 물품별 판매량) -->
+      <div class="app-card border rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b app-border flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold">일자별 품목 판매 현황</h3>
+          <span id="dailyItemStatDateBadge" class="text-[11px] font-bold text-[#E34A42]">0일</span>
+        </div>
+        <div id="dailyItemStatsList" class="p-3.5 space-y-3"></div>
+      </div>
+
       <!-- 일자별 마감 요약 -->
       <div class="app-card border rounded-2xl overflow-hidden">
         <div class="px-4 py-3 border-b app-border flex items-center justify-between">
@@ -357,7 +366,7 @@
     </div>
   </div>
 
-  <!-- 4. 취소 사유 입력 모달 (alert/confirm 대체) -->
+  <!-- 4. 취소 사유 입력 모달 -->
   <div id="cancelReasonModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="app-card border rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -423,7 +432,6 @@
     let realtimeChannel = null;
     let realtimeDebounceTimer = null;
     let isCloudMode = false;
-    let pendingCancelAction = null;
     let pendingDeleteProductId = null;
 
     // ==================== 유틸리티 ====================
@@ -442,6 +450,15 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+    }
+
+    function getDateStringFromIso(iso) {
+      if (!iso) return getTodayDateString();
+      const d = new Date(iso);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}.${m}.${day}`;
     }
 
     function getTodayDateString() {
@@ -503,7 +520,6 @@
       setTheme(savedTheme);
       document.getElementById('todayDateLabel').textContent = getTodayDateString();
 
-      // 기존 실시간 채널 정리 (재연결 시 중복 방지)
       if (realtimeChannel && sbClient) {
         try {
           sbClient.removeChannel(realtimeChannel);
@@ -597,7 +613,6 @@
         lastResetAt = localStorage.getItem(STORAGE_KEYS.lastResetAt) || null;
       }
 
-      // 실시간 동기화 중 다른 기기에서 품절되거나 재고가 줄어든 경우 선택 수량(selectedQty) 자동 보정
       Object.keys(selectedQty).forEach(pid => {
         const p = products.find(item => item.id === pid);
         if (!p) {
@@ -863,7 +878,6 @@
         is_cancelled: false
       };
 
-      // 로컬 상태 즉시 반영
       items.forEach(item => {
         const p = products.find(prod => prod.id === item.product_id);
         if (p && p.stock !== null && p.stock !== undefined) {
@@ -1140,8 +1154,75 @@
       showToast('판매 종료 및 마감 요약이 저장되었습니다.');
     }
 
+    // ==================== 일자별 품목 판매 현황 집계 ====================
+    function renderDailyItemStats() {
+      const container = document.getElementById('dailyItemStatsList');
+      const badge = document.getElementById('dailyItemStatDateBadge');
+      const byDate = {};
+
+      salesLogs.forEach(log => {
+        if (log.is_cancelled) return;
+        const dateKey = getDateStringFromIso(log.created_at);
+        if (!byDate[dateKey]) {
+          byDate[dateKey] = { totalQty: 0, totalAmount: 0, items: {} };
+        }
+        (log.items || []).forEach(it => {
+          const itemKey = it.name || it.product_id || '기타';
+          if (!byDate[dateKey].items[itemKey]) {
+            byDate[dateKey].items[itemKey] = { name: itemKey, qty: 0, amount: 0 };
+          }
+          const q = Number(it.qty || 0);
+          const amt = Number(it.subtotal || (Number(it.price || 0) * q));
+          byDate[dateKey].items[itemKey].qty += q;
+          byDate[dateKey].items[itemKey].amount += amt;
+          byDate[dateKey].totalQty += q;
+          byDate[dateKey].totalAmount += amt;
+        });
+      });
+
+      const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+      badge.textContent = `${dates.length}일`;
+
+      if (dates.length === 0) {
+        container.innerHTML = `<p class="text-xs app-text-sub text-center py-4">집계할 판매 내역이 없습니다.</p>`;
+        return;
+      }
+
+      const todayStr = getTodayDateString();
+      container.innerHTML = dates.map(date => {
+        const dayData = byDate[date];
+        const sortedItems = Object.values(dayData.items).sort((a, b) => b.qty - a.qty || b.amount - a.amount);
+        const isToday = date === todayStr;
+
+        return `
+          <div class="app-sub rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b app-border">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold">${escapeHtml(date)}</span>
+                ${isToday ? '<span class="text-[10px] font-bold bg-[#E34A42] text-white px-1.5 py-0.5 rounded-full">오늘</span>' : ''}
+              </div>
+              <span class="text-xs font-extrabold text-[#E34A42] tabular-nums">총 ${dayData.totalQty}개 · ${formatMoney(dayData.totalAmount)}</span>
+            </div>
+            <div class="space-y-1">
+              ${sortedItems.map(it => `
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold truncate pr-2">${escapeHtml(it.name)}</span>
+                  <span class="font-bold tabular-nums shrink-0">
+                    <span class="text-[#E34A42]">${it.qty}개</span>
+                    <span class="app-text-sub font-medium ml-1">(${formatMoney(it.amount)})</span>
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     // ==================== 판매 기록 & 취소 ====================
     function renderLogsView() {
+      renderDailyItemStats();
+
       const closingList = document.getElementById('closingList');
       document.getElementById('closingCountBadge').textContent = `${dailyClosings.length}회`;
 
