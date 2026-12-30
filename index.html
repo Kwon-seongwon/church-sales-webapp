@@ -537,7 +537,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
     function openModal(id) {
@@ -893,7 +893,7 @@
       bar.classList.remove('hidden');
     }
 
-    // ==================== 판매 확정 ====================
+    // ==================== 판매 확정 (DB 원자적 재고 검증 + 로그 저장) ====================
     async function confirmBatchSales() {
       const entries = Object.entries(selectedQty).filter(([, q]) => q > 0);
       if (entries.length === 0) return;
@@ -929,43 +929,40 @@
         is_cancelled: false
       };
 
-      items.forEach(item => {
-        const p = products.find(prod => prod.id === item.product_id);
-        if (p && p.stock !== null && p.stock !== undefined) {
-          p.stock = Math.max(0, p.stock - item.qty);
-        }
-      });
-      salesLogs.unshift(newLog);
-      selectedQty = {};
-
       if (isCloudMode && sbClient) {
         try {
-          const { error: logErr } = await sbClient.from('sales_logs').insert([newLog]);
-          if (logErr) throw logErr;
+          const { data: rpcRes, error: rpcErr } = await sbClient.rpc('process_batch_sale', {
+            p_log: newLog
+          });
+          if (rpcErr) throw rpcErr;
 
-          for (const item of items) {
-            const p = products.find(prod => prod.id === item.product_id);
-            if (p && p.stock !== null && p.stock !== undefined) {
-              const { error: rpcErr } = await sbClient.rpc('adjust_product_stock', {
-                p_id: p.id,
-                p_delta: -item.qty
-              });
-              if (rpcErr) throw rpcErr;
-            }
+          if (!rpcRes || rpcRes.ok !== true) {
+            showToast((rpcRes && rpcRes.error) ? rpcRes.error : '재고가 부족하여 판매가 취소되었습니다.');
+            await loadCloudData().catch(() => {});
+            renderAll();
+            btn.disabled = false;
+            return;
           }
+
+          selectedQty = {};
+          await loadCloudData();
         } catch (err) {
-          console.error('클라우드 저장 오류:', err);
+          console.error('클라우드 판매 확정 오류:', err);
           showToast('서버 동기화 오류로 최신 상태로 되돌렸습니다.');
-          try {
-            await loadCloudData();
-          } catch (rollbackErr) {
-            console.error('롤백 데이터 조회 오류:', rollbackErr);
-          }
+          await loadCloudData().catch(() => {});
           renderAll();
           btn.disabled = false;
           return;
         }
       } else {
+        items.forEach(item => {
+          const p = products.find(prod => prod.id === item.product_id);
+          if (p && p.stock !== null && p.stock !== undefined) {
+            p.stock = Math.max(0, p.stock - item.qty);
+          }
+        });
+        salesLogs.unshift(newLog);
+        selectedQty = {};
         saveLocalProducts();
         saveLocalLogs();
       }
@@ -1609,7 +1606,6 @@
       const btn = document.getElementById('confirmResetSalesLogsBtn');
       btn.disabled = true;
 
-      // 복구할 재고 수량 계산 (취소되지 않은 판매 건만 합산)
       const restoreMap = {};
       if (shouldRestoreStock) {
         salesLogs.forEach(log => {
