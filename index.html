@@ -28,6 +28,9 @@
       --text-sub: #94A3B8;
       --border-main: #2A3A57;
     }
+    body.theme-dark .apostles-header-logo {
+      filter: brightness(0) invert(1);
+    }
     body.theme-warm {
       --bg-app: #F9F7F3;
       --bg-card: #FFFFFF;
@@ -66,6 +69,24 @@
 </head>
 <body class="min-h-screen pb-28 transition-colors duration-200">
 
+  <!-- 앱 첫 화면 스플래시 (로딩 화면 · 1.2초 후 자동 페이드아웃) -->
+  <div id="splashScreen"
+    class="fixed inset-0 z-[100] bg-[#0D1B36] flex flex-col items-center justify-between py-14 px-6 transition-opacity duration-500">
+    <div></div>
+    <div class="flex flex-col items-center gap-4">
+      <img src="dbr_logo.jpg" alt="DREAM BEYOND REALITY"
+        onerror="this.style.display='none'"
+        class="w-64 sm:w-80 h-auto object-contain rounded-xl" />
+      <p class="text-[11px] font-bold tracking-[0.22em] text-rose-200/90 uppercase">Apostles Store</p>
+    </div>
+    <div class="flex flex-col items-center gap-2">
+      <img src="apostles_logo.png" alt="APOSTLES"
+        onerror="this.style.display='none'"
+        class="h-6 sm:h-7 w-auto object-contain brightness-0 invert opacity-90" />
+      <span class="text-[10px] font-medium text-slate-400">2026 Youth Community</span>
+    </div>
+  </div>
+
   <!-- 상단 고정 헤더 -->
   <header class="sticky top-0 z-30 app-card border-b backdrop-blur-md bg-opacity-95 shadow-sm">
     <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
@@ -80,7 +101,13 @@
             </svg>
           </div>
           <div class="min-w-0">
-            <h1 class="text-base font-extrabold leading-tight truncate">Apostles 스토어</h1>
+            <div class="flex items-center gap-1.5">
+              <img src="apostles_logo.png" alt="APOSTLES"
+                onerror="this.style.display='none'; document.getElementById('headerFallbackTitle').classList.remove('hidden');"
+                class="apostles-header-logo h-4 sm:h-[18px] w-auto object-contain shrink-0" />
+              <span id="headerFallbackTitle" class="hidden text-base font-extrabold leading-tight">Apostles</span>
+              <span class="text-sm font-extrabold leading-tight text-[#E34A42]">스토어</span>
+            </div>
             <p id="modeBadge" class="text-[11px] font-semibold text-emerald-700 leading-none mt-0.5 truncate">로컬 테스트 모드 (기기 저장)</p>
           </div>
         </div>
@@ -107,8 +134,12 @@
     <!-- ==================== [1] 판매 탭 ==================== -->
     <section id="viewSales" class="space-y-4">
       <!-- 오늘의 판매 요약 카드 -->
-      <div class="bg-[#0D1B36] text-white rounded-3xl p-4 sm:p-5 shadow-lg shadow-[#0D1B36]/15">
-        <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="relative overflow-hidden bg-[#0D1B36] text-white rounded-3xl p-4 sm:p-5 shadow-lg shadow-[#0D1B36]/15">
+        <!-- DBR 올해 주제 로고 배경 워터마크 -->
+        <img src="dbr_logo.jpg" alt="" aria-hidden="true"
+          onerror="this.style.display='none'"
+          class="pointer-events-none select-none absolute -right-4 -bottom-4 w-44 sm:w-52 opacity-20 object-contain" />
+        <div class="relative z-10 flex items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-300">판매 요약</span>
             <span id="todayDateLabel" class="text-[11px] font-semibold text-rose-200"></span>
@@ -118,7 +149,7 @@
             판매 종료
           </button>
         </div>
-        <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="relative z-10 grid grid-cols-3 gap-2 text-center">
           <div class="bg-white/10 rounded-2xl py-3 px-2">
             <p class="text-[11px] text-rose-200 font-semibold">총 판매액</p>
             <p id="summaryAmount" class="text-base sm:text-xl font-extrabold mt-0.5 tabular-nums">0원</p>
@@ -372,7 +403,6 @@
           <span class="text-[11px] app-text-sub font-medium">내 기기에만 적용</span>
         </div>
         <div class="grid grid-cols-3 gap-2.5">
-          <!-- 라이트 -->
           <button type="button" onclick="setTheme('light')" id="themeBtnLight"
             class="group relative p-2.5 rounded-2xl border-2 text-center transition active:scale-95 flex flex-col items-center gap-2">
             <div class="w-full h-11 rounded-xl bg-[#F4F6FA] border border-slate-200 p-1.5 flex flex-col justify-between shadow-inner">
@@ -388,7 +418,6 @@
             <span id="themeCheckLight" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#E34A42] text-white text-[10px] font-black items-center justify-center shadow">✓</span>
           </button>
 
-          <!-- 다크 모드 -->
           <button type="button" onclick="setTheme('dark')" id="themeBtnDark"
             class="group relative p-2.5 rounded-2xl border-2 text-center transition active:scale-95 flex flex-col items-center gap-2">
             <div class="w-full h-11 rounded-xl bg-[#0B1220] border border-slate-700 p-1.5 flex flex-col justify-between shadow-inner">
@@ -404,7 +433,6 @@
             <span id="themeCheckDark" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#E34A42] text-white text-[10px] font-black items-center justify-center shadow">✓</span>
           </button>
 
-          <!-- 웜 모드 -->
           <button type="button" onclick="setTheme('warm')" id="themeBtnWarm"
             class="group relative p-2.5 rounded-2xl border-2 text-center transition active:scale-95 flex flex-col items-center gap-2">
             <div class="w-full h-11 rounded-xl bg-[#F9F7F3] border border-[#E6DFD3] p-1.5 flex flex-col justify-between shadow-inner">
@@ -717,11 +745,11 @@
     let selectedQty = {};
     let selectedCategory = '전체';
     let hideSoldOut = false;
-    let logDateFilter = 'all'; // 'all' | 'today'
-    let isSalesLogOpen = false; // 상세 판매 로그 기본 접힘 상태
-    let isPastDailyItemStatsOpen = false; // 이전 일자별 품목 판매 현황 기본 접힘 상태
-    let isPastClosingsOpen = false; // 이전 일자별 마감 요약 기본 접힘 상태
-    let currentExportType = 'image'; // 'image' | 'closingCsv' | 'detailCsv'
+    let logDateFilter = 'all';
+    let isSalesLogOpen = false;
+    let isPastDailyItemStatsOpen = false;
+    let isPastClosingsOpen = false;
+    let currentExportType = 'image';
     let lastResetAt = null;
     let sbClient = null;
     let realtimeChannel = null;
@@ -730,10 +758,7 @@
     let isOnline = navigator.onLine;
     let pendingDeleteProductId = null;
 
-    // 기기 식별자 (본인이 보낸 백업 복원 브로드캐스트 알림 중복 표시 방지)
     const CLIENT_DEVICE_ID = generateId('dev');
-
-    // 정산 이미지 미리보기 상태
     let currentPreviewDataUrl = '';
     let currentPreviewFilename = '';
 
@@ -1149,7 +1174,6 @@
         return true;
       });
 
-      // 즐겨찾기(★) 상단 고정 정렬
       filtered.sort((a, b) => {
         const aFav = favoriteIds.includes(a.id) ? 1 : 0;
         const bFav = favoriteIds.includes(b.id) ? 1 : 0;
@@ -1270,7 +1294,7 @@
       bar.classList.remove('hidden');
     }
 
-    // ==================== 판매 확정 (오프라인 차단 + DB 원자적 재고 검증 + 로그 저장) ====================
+    // ==================== 판매 확정 ====================
     async function confirmBatchSales() {
       if (!isOnline) {
         showToast('오프라인 상태에서는 판매를 확정할 수 없습니다.');
@@ -1500,7 +1524,7 @@
       showToast('품목이 삭제되었습니다.');
     }
 
-    // ==================== 판매 종료(마감) + 남은 재고 스냅샷 ====================
+    // ==================== 판매 종료(마감) ====================
     function openCloseDayModal() {
       const activeLogs = getActiveLogsSinceReset();
       const totalCount = activeLogs.length;
@@ -1597,8 +1621,23 @@
       showToast('판매 종료 및 마감 요약(남은 재고 포함)이 저장되었습니다.');
     }
 
-    // ==================== 정산 요약 이미지(PNG) 미리보기 / 공유 / 다운로드 (아이폰 · 갤럭시 공통) ====================
-    function generateSummaryImage({ title, subtitle, totalCount, totalQty, totalAmount, itemsSummary, stockSnapshot, filename }) {
+    // ==================== 로고 이미지 로더 (정산 이미지 PNG 삽입용) ====================
+    function loadImageSafe(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    // ==================== 정산 요약 이미지(PNG) 미리보기 / 공유 / 다운로드 ====================
+    async function generateSummaryImage({ title, subtitle, totalCount, totalQty, totalAmount, itemsSummary, stockSnapshot, filename }) {
+      const [dbrImg, apostlesImg] = await Promise.all([
+        loadImageSafe('dbr_logo.jpg'),
+        loadImageSafe('apostles_logo.png')
+      ]);
+
       const width = 760;
       const itemRows = itemsSummary && itemsSummary.length > 0 ? itemsSummary : [];
       const stockRows = stockSnapshot && stockSnapshot.length > 0 ? stockSnapshot : [];
@@ -1607,7 +1646,7 @@
       const kpiH = 120;
       const itemSectionH = 60 + Math.max(1, itemRows.length) * 42 + 24;
       const stockSectionH = stockRows.length > 0 ? 60 + stockRows.length * 36 + 24 : 0;
-      const footerH = 70;
+      const footerH = 88;
       const height = headerH + kpiH + itemSectionH + stockSectionH + footerH + 40;
 
       const canvas = document.createElement('canvas');
@@ -1632,13 +1671,27 @@
       ctx.roundRect(24, 20, width - 48, headerH, [28, 28, 0, 0]);
       ctx.fill();
 
+      // 상단 네이비 헤더 우측 DBR 주제 로고
+      if (dbrImg) {
+        const logoH = 74;
+        const logoW = (dbrImg.width / dbrImg.height) * logoH;
+        const drawW = Math.min(logoW, 190);
+        const drawH = (dbrImg.height / dbrImg.width) * drawW;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(width - 52 - drawW, 20 + (headerH - drawH) / 2, drawW, drawH, 10);
+        ctx.clip();
+        ctx.drawImage(dbrImg, width - 52 - drawW, 20 + (headerH - drawH) / 2, drawW, drawH);
+        ctx.restore();
+      }
+
       ctx.fillStyle = '#E34A42';
       ctx.font = `700 18px ${font}`;
       ctx.fillText('APOSTLES STORE', 56, 68);
 
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `800 32px ${font}`;
-      ctx.fillText(truncateText(title, 20), 56, 110);
+      ctx.fillText(truncateText(title, 16), 56, 110);
 
       ctx.fillStyle = '#CBD5E1';
       ctx.font = `500 16px ${font}`;
@@ -1745,11 +1798,19 @@
         });
       }
 
-      // 하단 푸터
+      // 하단 푸터 (청년부 APOSTLES 로고 + 생성 시각)
+      if (apostlesImg) {
+        const fLogoH = 22;
+        const fLogoW = (apostlesImg.width / apostlesImg.height) * fLogoH;
+        ctx.save();
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(apostlesImg, (width - fLogoW) / 2, height - 76, fLogoW, fLogoH);
+        ctx.restore();
+      }
       ctx.fillStyle = '#94A3B8';
       ctx.font = `500 13px ${font}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`생성 시각: ${formatDateTime(new Date().toISOString())}  ·  Apostles 스토어`, width / 2, height - 42);
+      ctx.fillText(`생성 시각: ${formatDateTime(new Date().toISOString())}  ·  Apostles 스토어`, width / 2, height - 36);
 
       // 미리보기 모달 표시
       currentPreviewDataUrl = canvas.toDataURL('image/png');
@@ -1788,7 +1849,6 @@
         if (err && err.name === 'AbortError') return;
         console.error('공유 오류:', err);
       }
-      // Web Share 미지원 브라우저에서는 일반 다운로드로 대체
       downloadCurrentPreviewImage();
     }
 
@@ -1799,42 +1859,6 @@
       link.href = currentPreviewDataUrl;
       link.click();
       showToast('정산 이미지(PNG) 파일이 저장되었습니다.');
-    }
-
-    function downloadCurrentSummaryImage() {
-      const activeLogs = getActiveLogsSinceReset();
-      const targetLogs = activeLogs.length > 0 ? activeLogs : salesLogs.filter(l => !l.is_cancelled);
-      const summaryMap = {};
-      let totalQty = 0;
-      let totalAmount = 0;
-
-      targetLogs.forEach(l => {
-        totalQty += Number(l.total_qty || 0);
-        totalAmount += Number(l.total_amount || 0);
-        (l.items || []).forEach(it => {
-          const key = it.name || it.product_id || '기타';
-          if (!summaryMap[key]) summaryMap[key] = { name: key, qty: 0, subtotal: 0 };
-          summaryMap[key].qty += Number(it.qty || 0);
-          summaryMap[key].subtotal += Number(it.subtotal || 0);
-        });
-      });
-
-      const itemsSummary = Object.values(summaryMap).sort((a, b) => b.qty - a.qty);
-      const stockSnapshot = products.map(p => ({
-        name: p.name,
-        stock: p.stock === null || p.stock === undefined ? null : Number(p.stock)
-      }));
-
-      generateSummaryImage({
-        title: activeLogs.length > 0 ? '실시간 판매 정산 요약' : '전체 판매 정산 요약',
-        subtitle: `기준일: ${getTodayDateString()} (${activeLogs.length > 0 ? '미마감 내역 집계' : '전체 유효 내역 집계'})`,
-        totalCount: targetLogs.length,
-        totalQty,
-        totalAmount,
-        itemsSummary,
-        stockSnapshot,
-        filename: `apostles_정산요약_${getTodayDateString()}.png`
-      });
     }
 
     function downloadClosingImage(closingId) {
@@ -1908,7 +1932,7 @@
       renderClosingList();
     }
 
-    // ==================== 선택형 내보내기 모달 (정산 이미지 / 마감 CSV / 상세 CSV) ====================
+    // ==================== 선택형 내보내기 모달 ====================
     function getAvailableDates(source = 'all') {
       const dateSet = new Set();
       if (source === 'logs' || source === 'all') {
@@ -2199,7 +2223,7 @@
       }
     }
 
-    // ==================== 일자별 품목 판매 현황 집계 (오늘 항상 표시 + 이전 날짜 아코디언 + 날짜 검색) ====================
+    // ==================== 일자별 품목 판매 현황 집계 ====================
     function renderDailyItemStatsCard(date, dayData, isToday) {
       const sortedItems = Object.values(dayData.items).sort((a, b) => b.qty - a.qty || b.amount - a.amount);
       return `
@@ -2301,7 +2325,7 @@
       container.innerHTML = html;
     }
 
-    // ==================== 일자별 마감 요약 (오늘 항상 표시 + 이전 날짜 아코디언 + 날짜 검색) ====================
+    // ==================== 일자별 마감 요약 ====================
     function renderClosingCard(c, isToday) {
       const itemsStr = (c.items_summary || []).map(i => `${escapeHtml(i.name)}×${i.qty}`).join(', ');
       const stockStr = (c.stock_snapshot || []).map(s => `${escapeHtml(s.name)}:${s.stock === null ? '무제한' : s.stock}`).join(', ');
@@ -2629,7 +2653,7 @@
       showToast('마감이 취소되고 재고가 복구되었습니다.');
     }
 
-    // ==================== 데이터 백업 & 복원 (JSON) — 로컬 + 실시간 서버 동기화 & 전체 기기 알림 ====================
+    // ==================== 데이터 백업 & 복원 (JSON) ====================
     function exportBackupJSON() {
       const payload = {
         app: 'Apostles 스토어',
@@ -2684,7 +2708,6 @@
             showToast('실시간 서버에 백업 데이터를 복원하는 중...', 5000);
 
             try {
-              // 1. 기존 서버 테이블 비우기
               const { error: delLogErr } = await sbClient.from('sales_logs').delete().neq('id', '');
               if (delLogErr) throw delLogErr;
               const { error: delClsErr } = await sbClient.from('daily_closings').delete().neq('id', '');
@@ -2692,7 +2715,6 @@
               const { error: delProdErr } = await sbClient.from('products').delete().neq('id', '');
               if (delProdErr) throw delProdErr;
 
-              // 2. 백업 데이터 삽입
               if (nextProducts.length > 0) {
                 const { error: insProdErr } = await sbClient.from('products').insert(nextProducts);
                 if (insProdErr) throw insProdErr;
@@ -2715,7 +2737,6 @@
                 if (insLogErr) throw insLogErr;
               }
 
-              // 3. 다른 모든 접속 기기에 실시간 백업 복원 알림 브로드캐스트
               if (realtimeChannel) {
                 await realtimeChannel.send({
                   type: 'broadcast',
@@ -2739,7 +2760,6 @@
             return;
           }
 
-          // 로컬 모드 복원
           products = nextProducts;
           salesLogs = nextLogs;
           dailyClosings = nextClosings;
@@ -2775,25 +2795,6 @@
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-    }
-
-    function exportClosingsCSV() {
-      const rows = [['날짜', '종료시각', '메모', '건수', '수량', '판매액', '품목요약', '남은재고', '취소여부', '취소사유']];
-      dailyClosings.forEach(c => {
-        const items = (c.items_summary || []).map(i => `${i.name}x${i.qty}`).join(' / ');
-        const stocks = (c.stock_snapshot || []).map(s => `${s.name}:${s.stock === null ? '무제한' : s.stock}`).join(' / ');
-        rows.push([c.date, formatDateTime(c.closed_at), c.note, c.total_count, c.total_qty, c.total_amount, items, stocks, c.is_cancelled ? 'Y' : 'N', c.cancel_reason || '']);
-      });
-      downloadCSV(`apostles_마감요약_${getTodayDateString()}.csv`, rows);
-    }
-
-    function exportSalesLogsCSV() {
-      const rows = [['판매시각', '총수량', '총금액', '품목상세', '취소여부', '취소사유']];
-      salesLogs.forEach(l => {
-        const items = (l.items || []).map(i => `${i.name}x${i.qty}`).join(' / ');
-        rows.push([formatDateTime(l.created_at), l.total_qty, l.total_amount, items, l.is_cancelled ? 'Y' : 'N', l.cancel_reason || '']);
-      });
-      downloadCSV(`apostles_상세판매로그_${getTodayDateString()}.csv`, rows);
     }
 
     // ==================== 설정 모달 동작 ====================
@@ -2832,7 +2833,7 @@
       showToast('로컬 테스트 모드로 전환되었습니다.');
     }
 
-    // ==================== 판매 기록 초기화 (안전장치 + 재고 복구 선택 + 백업 옵션) ====================
+    // ==================== 판매 기록 초기화 ====================
     function openResetSalesLogsModal() {
       document.getElementById('resetBackupFirstCheckbox').checked = true;
       document.getElementById('resetRestoreStockCheckbox').checked = false;
@@ -2926,8 +2927,21 @@
         : (shouldRestoreStock ? '판매 기록이 초기화되고 재고가 복구되었습니다.' : '모든 판매 기록이 초기화되었습니다. (현재 재고 유지)'));
     }
 
+    // ==================== 스플래시 화면 닫기 ====================
+    function hideSplashScreen() {
+      const splash = document.getElementById('splashScreen');
+      if (!splash) return;
+      setTimeout(() => {
+        splash.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => splash.remove(), 550);
+      }, 1200);
+    }
+
     // ==================== 앱 시작 ====================
-    window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      hideSplashScreen();
+    });
   </script>
 </body>
 </html>
