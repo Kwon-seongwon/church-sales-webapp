@@ -104,9 +104,9 @@
             <div class="flex items-center gap-1.5">
               <img src="apostles_logo.png" alt="APOSTLES"
                 onerror="this.style.display='none'; document.getElementById('headerFallbackTitle').classList.remove('hidden');"
-                class="apostles-header-logo h-7 sm:h-8 w-auto object-contain shrink-0" />
-              <span id="headerFallbackTitle" class="hidden text-base font-extrabold leading-tight">Apostles</span>
-              <span class="text-[15px] font-extrabold leading-none text-[#E34A42]">스토어</span>
+                class="apostles-header-logo block h-7 sm:h-8 w-auto object-contain shrink-0" />
+              <span id="headerFallbackTitle" class="hidden text-base font-extrabold leading-none">Apostles</span>
+              <span class="text-[15px] font-extrabold leading-none text-[#E34A42] translate-y-[1px]">스토어</span>
             </div>
             <p id="modeBadge" class="text-[11px] font-semibold text-emerald-700 leading-none mt-0.5 truncate">로컬 테스트 모드 (기기 저장)</p>
           </div>
@@ -134,22 +134,22 @@
     <!-- ==================== [1] 판매 탭 ==================== -->
     <section id="viewSales" class="space-y-4">
       <!-- 오늘의 판매 요약 카드 -->
-      <div class="relative overflow-hidden bg-[#0D1B36] text-white rounded-3xl p-4 sm:p-5 shadow-lg shadow-[#0D1B36]/15">
-        <!-- DBR 올해 주제 로고 배경 워터마크 -->
-        <img src="dbr_logo.jpg" alt="" aria-hidden="true"
-          onerror="this.style.display='none'"
-          class="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-56 sm:w-64 opacity-15 object-contain" />
-        <div class="relative z-10 flex items-center justify-between gap-2 mb-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-300">판매 요약</span>
-            <span id="todayDateLabel" class="text-[11px] font-semibold text-rose-200"></span>
+      <div class="bg-[#0D1B36] text-white rounded-3xl p-4 sm:p-5 shadow-lg shadow-[#0D1B36]/15">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-bold text-slate-300 shrink-0">판매 요약</span>
+            <span id="todayDateLabel" class="text-[11px] font-semibold text-rose-200 shrink-0"></span>
+            <span class="h-3 w-px bg-white/20 shrink-0 hidden sm:inline-block"></span>
+            <img src="dbr_logo.jpg" alt="DBR"
+              onerror="this.style.display='none'"
+              class="h-4 sm:h-[18px] w-auto object-contain rounded-sm opacity-90 shrink-0" />
           </div>
           <button type="button" onclick="openCloseDayModal()"
-            class="px-3 py-1.5 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-xs font-extrabold active:scale-95 transition">
+            class="px-3 py-1.5 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-xs font-extrabold active:scale-95 transition shrink-0">
             판매 종료
           </button>
         </div>
-        <div class="relative z-10 grid grid-cols-3 gap-2 text-center">
+        <div class="grid grid-cols-3 gap-2 text-center">
           <div class="bg-white/10 rounded-2xl py-3 px-2">
             <p class="text-[11px] text-rose-200 font-semibold">총 판매액</p>
             <p id="summaryAmount" class="text-base sm:text-xl font-extrabold mt-0.5 tabular-nums">0원</p>
