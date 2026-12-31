@@ -179,38 +179,90 @@
       <div class="flex flex-wrap items-center justify-between gap-2 app-card border rounded-2xl p-3.5">
         <div>
           <h2 class="text-sm font-extrabold">판매 정산 &amp; 내보내기</h2>
-          <p class="text-[11px] app-text-sub">아이폰·갤럭시 모두 편리하게 PNG 정산 이미지 또는 CSV로 저장합니다.</p>
+          <p class="text-[11px] app-text-sub">원하는 범위(오늘/전체/특정 날짜)와 포함 항목을 선택해 저장할 수 있습니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="downloadCurrentSummaryImage()"
+          <button type="button" onclick="openExportModal('image')"
             class="px-3 py-2 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-xs font-extrabold active:scale-95 transition">
             정산 이미지(PNG)
           </button>
-          <button type="button" onclick="exportClosingsCSV()"
+          <button type="button" onclick="openExportModal('closingCsv')"
             class="px-3 py-2 rounded-xl bg-[#0D1B36] text-white text-xs font-bold hover:opacity-90 active:scale-95 transition">
             마감 CSV
           </button>
-          <button type="button" onclick="exportSalesLogsCSV()"
+          <button type="button" onclick="openExportModal('detailCsv')"
             class="px-3 py-2 rounded-xl app-sub text-xs font-bold hover:opacity-80 active:scale-95 transition">
             상세 CSV
           </button>
         </div>
       </div>
 
-      <!-- 일자별 품목 판매 현황 (하루 물품별 판매량) -->
+      <!-- 일자별 품목 판매 현황 (오늘 고정 노출 + 이전 날짜 아코디언 + 날짜 검색) -->
       <div class="app-card border rounded-2xl overflow-hidden">
-        <div class="px-4 py-3 border-b app-border flex items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold">일자별 품목 판매 현황</h3>
-          <span id="dailyItemStatDateBadge" class="text-[11px] font-bold text-[#E34A42]">0일</span>
+        <div class="px-4 py-3 border-b app-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-extrabold">일자별 품목 판매 현황</h3>
+            <span id="dailyItemStatDateBadge" class="text-[11px] font-bold text-[#E34A42]">0일</span>
+          </div>
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-44">
+              <input type="text" id="dailyItemDateSearchInput" oninput="renderDailyItemStats()"
+                placeholder="날짜 검색 (예: 2026.12)"
+                class="w-full pl-7 pr-6 py-1.5 rounded-xl app-sub border app-border text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+              <svg class="w-3 h-3 app-text-sub absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <button type="button" id="dailyItemDateClearBtn" onclick="clearDailyItemDateSearch()"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[10px] app-text-sub font-bold px-0.5">✕</button>
+            </div>
+            <label title="달력에서 날짜 선택"
+              class="relative shrink-0 w-8 h-8 rounded-xl app-sub border app-border flex items-center justify-center cursor-pointer hover:opacity-80 active:scale-95 transition">
+              <svg class="w-3.5 h-3.5 app-text-sub" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <input type="date" id="dailyItemDatePicker" onchange="applyCalendarDate('dailyItem', this.value)"
+                class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+            </label>
+          </div>
         </div>
-        <div id="dailyItemStatsList" class="p-3.5 space-y-3"></div>
+        <div id="dailyItemStatsList" class="p-3.5 space-y-2.5"></div>
       </div>
 
-      <!-- 일자별 마감 요약 -->
+      <!-- 일자별 마감 요약 (오늘 고정 노출 + 이전 날짜 아코디언 + 날짜 검색) -->
       <div class="app-card border rounded-2xl overflow-hidden">
-        <div class="px-4 py-3 border-b app-border flex items-center justify-between">
-          <h3 class="text-sm font-extrabold">일자별 마감 요약</h3>
-          <span id="closingCountBadge" class="text-xs app-text-sub font-semibold">0회</span>
+        <div class="px-4 py-3 border-b app-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-extrabold">일자별 마감 요약</h3>
+            <span id="closingCountBadge" class="text-xs app-text-sub font-semibold">0회</span>
+          </div>
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-44">
+              <input type="text" id="closingDateSearchInput" oninput="renderClosingList()"
+                placeholder="날짜 검색 (예: 2026.12)"
+                class="w-full pl-7 pr-6 py-1.5 rounded-xl app-sub border app-border text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40" />
+              <svg class="w-3 h-3 app-text-sub absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <button type="button" id="closingDateClearBtn" onclick="clearClosingDateSearch()"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[10px] app-text-sub font-bold px-0.5">✕</button>
+            </div>
+            <label title="달력에서 날짜 선택"
+              class="relative shrink-0 w-8 h-8 rounded-xl app-sub border app-border flex items-center justify-center cursor-pointer hover:opacity-80 active:scale-95 transition">
+              <svg class="w-3.5 h-3.5 app-text-sub" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <input type="date" id="closingDatePicker" onchange="applyCalendarDate('closing', this.value)"
+                class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+            </label>
+          </div>
         </div>
         <div id="closingList" class="p-3.5 space-y-2.5"></div>
       </div>
@@ -595,6 +647,47 @@
     </div>
   </div>
 
+  <!-- 8. 선택형 내보내기 모달 (정산 이미지 / 마감 CSV / 상세 CSV) -->
+  <div id="exportOptionsModal" class="hidden fixed inset-0 z-[54] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="app-card border rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="exportModalTitle" class="text-base font-extrabold">내보내기 옵션 선택</h3>
+          <p id="exportModalSubtitle" class="text-[11px] app-text-sub mt-0.5">저장할 기간과 항목을 직접 선택하세요.</p>
+        </div>
+        <button type="button" onclick="closeModal('exportOptionsModal')" class="w-8 h-8 rounded-full app-sub text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 범위 선택 -->
+      <div class="space-y-2">
+        <label class="text-xs font-extrabold">1. 저장 범위 선택</label>
+        <select id="exportScopeSelect" onchange="toggleExportDateSelect()"
+          class="w-full px-3 py-2.5 rounded-xl app-sub border app-border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40">
+        </select>
+        <div id="exportSpecificDateWrap" class="hidden pt-1">
+          <select id="exportSpecificDateSelect"
+            class="w-full px-3 py-2.5 rounded-xl app-card border app-border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#E34A42]/40">
+          </select>
+        </div>
+      </div>
+
+      <!-- 포함 항목 체크박스 -->
+      <div class="space-y-2">
+        <label class="text-xs font-extrabold">2. 포함할 항목 선택</label>
+        <div id="exportFieldCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t app-border">
+        <button type="button" onclick="closeModal('exportOptionsModal')"
+          class="px-4 py-2.5 rounded-xl app-sub text-xs font-bold">취소</button>
+        <button type="button" id="exportConfirmBtn" onclick="executeExportWithOptions()"
+          class="px-5 py-2.5 rounded-xl bg-[#E34A42] hover:bg-[#d13f37] text-white text-xs font-extrabold active:scale-95 transition">
+          저장 / 생성하기
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ==================== 상태 및 상수 ====================
     const STORAGE_KEYS = {
@@ -626,6 +719,9 @@
     let hideSoldOut = false;
     let logDateFilter = 'all'; // 'all' | 'today'
     let isSalesLogOpen = false; // 상세 판매 로그 기본 접힘 상태
+    let isPastDailyItemStatsOpen = false; // 이전 일자별 품목 판매 현황 기본 접힘 상태
+    let isPastClosingsOpen = false; // 이전 일자별 마감 요약 기본 접힘 상태
+    let currentExportType = 'image'; // 'image' | 'closingCsv' | 'detailCsv'
     let lastResetAt = null;
     let sbClient = null;
     let realtimeChannel = null;
@@ -1776,12 +1872,369 @@
       renderLogsView();
     }
 
-    // ==================== 일자별 품목 판매 현황 집계 ====================
+    function clearDailyItemDateSearch() {
+      document.getElementById('dailyItemDateSearchInput').value = '';
+      const picker = document.getElementById('dailyItemDatePicker');
+      if (picker) picker.value = '';
+      renderDailyItemStats();
+    }
+
+    function togglePastDailyItemStats() {
+      isPastDailyItemStatsOpen = !isPastDailyItemStatsOpen;
+      renderDailyItemStats();
+    }
+
+    function clearClosingDateSearch() {
+      document.getElementById('closingDateSearchInput').value = '';
+      const picker = document.getElementById('closingDatePicker');
+      if (picker) picker.value = '';
+      renderClosingList();
+    }
+
+    function applyCalendarDate(target, isoDate) {
+      if (!isoDate) return;
+      const formatted = isoDate.replace(/-/g, '.');
+      if (target === 'dailyItem') {
+        document.getElementById('dailyItemDateSearchInput').value = formatted;
+        renderDailyItemStats();
+      } else {
+        document.getElementById('closingDateSearchInput').value = formatted;
+        renderClosingList();
+      }
+    }
+
+    function togglePastClosings() {
+      isPastClosingsOpen = !isPastClosingsOpen;
+      renderClosingList();
+    }
+
+    // ==================== 선택형 내보내기 모달 (정산 이미지 / 마감 CSV / 상세 CSV) ====================
+    function getAvailableDates(source = 'all') {
+      const dateSet = new Set();
+      if (source === 'logs' || source === 'all') {
+        salesLogs.forEach(l => dateSet.add(getDateStringFromIso(l.created_at)));
+      }
+      if (source === 'closings' || source === 'all') {
+        dailyClosings.forEach(c => {
+          if (c.date) dateSet.add(c.date);
+        });
+      }
+      return Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+    }
+
+    function openExportModal(type) {
+      currentExportType = type;
+      const titleEl = document.getElementById('exportModalTitle');
+      const subEl = document.getElementById('exportModalSubtitle');
+      const scopeSelect = document.getElementById('exportScopeSelect');
+      const dateSelect = document.getElementById('exportSpecificDateSelect');
+      const fieldsWrap = document.getElementById('exportFieldCheckboxes');
+      const confirmBtn = document.getElementById('exportConfirmBtn');
+
+      const todayStr = getTodayDateString();
+      const dates = getAvailableDates(type === 'closingCsv' ? 'closings' : 'logs');
+
+      dateSelect.innerHTML = dates.length > 0
+        ? dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}${d === todayStr ? ' (오늘)' : ''}</option>`).join('')
+        : `<option value="${escapeHtml(todayStr)}">${escapeHtml(todayStr)} (기록 없음)</option>`;
+
+      if (type === 'image') {
+        titleEl.textContent = '정산 이미지(PNG) 저장 옵션';
+        subEl.textContent = '이미지에 표시할 기간과 항목을 선택하세요.';
+        confirmBtn.textContent = '이미지 생성';
+        scopeSelect.innerHTML = `
+          <option value="active">현재 회차 (미마감 내역)</option>
+          <option value="today">오늘 날짜 전체 (${escapeHtml(todayStr)})</option>
+          <option value="all">전체 유효 내역</option>
+          <option value="date">특정 날짜 선택...</option>
+        `;
+        fieldsWrap.innerHTML = `
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optImgItems" checked class="w-4 h-4 accent-[#E34A42] rounded" />
+            <span>품목별 판매 내역</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optImgStock" checked class="w-4 h-4 accent-[#E34A42] rounded" />
+            <span>현재 남은 재고</span>
+          </label>
+        `;
+      } else if (type === 'closingCsv') {
+        titleEl.textContent = '마감 CSV 다운로드 옵션';
+        subEl.textContent = '내보낼 마감 기간과 컬럼 항목을 선택하세요.';
+        confirmBtn.textContent = '마감 CSV 저장';
+        scopeSelect.innerHTML = `
+          <option value="all">전체 마감 내역</option>
+          <option value="today">오늘 마감 내역만 (${escapeHtml(todayStr)})</option>
+          <option value="date">특정 날짜 선택...</option>
+        `;
+        fieldsWrap.innerHTML = `
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optClsDate" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>날짜 / 종료 시각</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optClsNote" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>마감 메모</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optClsTotals" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>건수 / 수량 / 판매액</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optClsItems" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>품목 요약</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optClsStock" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>남은 재고 스냅샷</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optClsCancel" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>취소 여부 / 사유</span>
+          </label>
+        `;
+      } else {
+        titleEl.textContent = '상세 CSV 다운로드 옵션';
+        subEl.textContent = '내보낼 판매 로그 기간과 컬럼 항목을 선택하세요.';
+        confirmBtn.textContent = '상세 CSV 저장';
+        scopeSelect.innerHTML = `
+          <option value="all">전체 상세 판매 로그</option>
+          <option value="today">오늘 판매 로그만 (${escapeHtml(todayStr)})</option>
+          <option value="date">특정 날짜 선택...</option>
+        `;
+        fieldsWrap.innerHTML = `
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optDetTime" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>판매 시각</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optDetTotals" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>총 수량 / 총 금액</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optDetItems" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>품목 상세</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl app-sub cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="optDetCancel" checked class="w-4 h-4 accent-[#0D1B36] rounded" />
+            <span>취소 여부 / 사유</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer text-xs font-bold col-span-full">
+            <input type="checkbox" id="optDetIncludeCancelled" checked class="w-4 h-4 accent-amber-600 rounded" />
+            <span class="text-amber-800">취소된 거래 건도 파일에 포함하기</span>
+          </label>
+        `;
+      }
+
+      toggleExportDateSelect();
+      openModal('exportOptionsModal');
+    }
+
+    function toggleExportDateSelect() {
+      const scope = document.getElementById('exportScopeSelect').value;
+      const wrap = document.getElementById('exportSpecificDateWrap');
+      wrap.classList.toggle('hidden', scope !== 'date');
+    }
+
+    function executeExportWithOptions() {
+      const scope = document.getElementById('exportScopeSelect').value;
+      const chosenDate = document.getElementById('exportSpecificDateSelect').value;
+      const todayStr = getTodayDateString();
+
+      closeModal('exportOptionsModal');
+
+      if (currentExportType === 'image') {
+        const includeItems = document.getElementById('optImgItems').checked;
+        const includeStock = document.getElementById('optImgStock').checked;
+
+        let targetLogs = [];
+        let title = '실시간 판매 정산 요약';
+        let subtitle = `기준일: ${todayStr}`;
+        let fileTag = todayStr;
+
+        if (scope === 'active') {
+          targetLogs = getActiveLogsSinceReset();
+          title = '실시간 판매 정산 요약';
+          subtitle = `기준일: ${todayStr} (미마감 내역 집계)`;
+          fileTag = `미마감_${todayStr}`;
+        } else if (scope === 'today') {
+          targetLogs = salesLogs.filter(l => !l.is_cancelled && getDateStringFromIso(l.created_at) === todayStr);
+          title = '오늘 판매 정산 요약';
+          subtitle = `날짜: ${todayStr} (취소 제외)`;
+          fileTag = `오늘_${todayStr}`;
+        } else if (scope === 'date') {
+          targetLogs = salesLogs.filter(l => !l.is_cancelled && getDateStringFromIso(l.created_at) === chosenDate);
+          title = `${chosenDate} 정산 요약`;
+          subtitle = `날짜: ${chosenDate} (취소 제외)`;
+          fileTag = chosenDate;
+        } else {
+          targetLogs = salesLogs.filter(l => !l.is_cancelled);
+          title = '전체 판매 정산 요약';
+          subtitle = `생성일: ${todayStr} (전체 유효 내역 집계)`;
+          fileTag = `전체_${todayStr}`;
+        }
+
+        const summaryMap = {};
+        let totalQty = 0;
+        let totalAmount = 0;
+
+        targetLogs.forEach(l => {
+          totalQty += Number(l.total_qty || 0);
+          totalAmount += Number(l.total_amount || 0);
+          (l.items || []).forEach(it => {
+            const key = it.name || it.product_id || '기타';
+            if (!summaryMap[key]) summaryMap[key] = { name: key, qty: 0, subtotal: 0 };
+            summaryMap[key].qty += Number(it.qty || 0);
+            summaryMap[key].subtotal += Number(it.subtotal || 0);
+          });
+        });
+
+        const itemsSummary = includeItems ? Object.values(summaryMap).sort((a, b) => b.qty - a.qty) : [];
+        const stockSnapshot = includeStock
+          ? products.map(p => ({ name: p.name, stock: p.stock === null || p.stock === undefined ? null : Number(p.stock) }))
+          : [];
+
+        generateSummaryImage({
+          title,
+          subtitle,
+          totalCount: targetLogs.length,
+          totalQty,
+          totalAmount,
+          itemsSummary,
+          stockSnapshot,
+          filename: `apostles_정산요약_${fileTag}.png`
+        });
+        return;
+      }
+
+      if (currentExportType === 'closingCsv') {
+        const useDate = document.getElementById('optClsDate').checked;
+        const useNote = document.getElementById('optClsNote').checked;
+        const useTotals = document.getElementById('optClsTotals').checked;
+        const useItems = document.getElementById('optClsItems').checked;
+        const useStock = document.getElementById('optClsStock').checked;
+        const useCancel = document.getElementById('optClsCancel').checked;
+
+        if (!useDate && !useNote && !useTotals && !useItems && !useStock && !useCancel) {
+          showToast('최소 1개 이상의 항목을 선택해 주세요.');
+          return;
+        }
+
+        let targetClosings = dailyClosings.slice();
+        let fileTag = `전체_${todayStr}`;
+        if (scope === 'today') {
+          targetClosings = targetClosings.filter(c => c.date === todayStr);
+          fileTag = `오늘_${todayStr}`;
+        } else if (scope === 'date') {
+          targetClosings = targetClosings.filter(c => c.date === chosenDate);
+          fileTag = chosenDate;
+        }
+
+        const header = [];
+        if (useDate) header.push('날짜', '종료시각');
+        if (useNote) header.push('메모');
+        if (useTotals) header.push('건수', '수량', '판매액');
+        if (useItems) header.push('품목요약');
+        if (useStock) header.push('남은재고');
+        if (useCancel) header.push('취소여부', '취소사유');
+
+        const rows = [header];
+        targetClosings.forEach(c => {
+          const row = [];
+          if (useDate) row.push(c.date, formatDateTime(c.closed_at));
+          if (useNote) row.push(c.note || '');
+          if (useTotals) row.push(c.total_count, c.total_qty, c.total_amount);
+          if (useItems) row.push((c.items_summary || []).map(i => `${i.name}x${i.qty}`).join(' / '));
+          if (useStock) row.push((c.stock_snapshot || []).map(s => `${s.name}:${s.stock === null ? '무제한' : s.stock}`).join(' / '));
+          if (useCancel) row.push(c.is_cancelled ? 'Y' : 'N', c.cancel_reason || '');
+          rows.push(row);
+        });
+        downloadCSV(`apostles_마감요약_${fileTag}.csv`, rows);
+        showToast('선택한 옵션으로 마감 CSV가 저장되었습니다.');
+        return;
+      }
+
+      if (currentExportType === 'detailCsv') {
+        const useTime = document.getElementById('optDetTime').checked;
+        const useTotals = document.getElementById('optDetTotals').checked;
+        const useItems = document.getElementById('optDetItems').checked;
+        const useCancel = document.getElementById('optDetCancel').checked;
+        const includeCancelled = document.getElementById('optDetIncludeCancelled').checked;
+
+        if (!useTime && !useTotals && !useItems && !useCancel) {
+          showToast('최소 1개 이상의 항목을 선택해 주세요.');
+          return;
+        }
+
+        let targetLogs = salesLogs.slice();
+        let fileTag = `전체_${todayStr}`;
+        if (!includeCancelled) {
+          targetLogs = targetLogs.filter(l => !l.is_cancelled);
+        }
+        if (scope === 'today') {
+          targetLogs = targetLogs.filter(l => getDateStringFromIso(l.created_at) === todayStr);
+          fileTag = `오늘_${todayStr}`;
+        } else if (scope === 'date') {
+          targetLogs = targetLogs.filter(l => getDateStringFromIso(l.created_at) === chosenDate);
+          fileTag = chosenDate;
+        }
+
+        const header = [];
+        if (useTime) header.push('판매시각');
+        if (useTotals) header.push('총수량', '총금액');
+        if (useItems) header.push('품목상세');
+        if (useCancel) header.push('취소여부', '취소사유');
+
+        const rows = [header];
+        targetLogs.forEach(l => {
+          const row = [];
+          if (useTime) row.push(formatDateTime(l.created_at));
+          if (useTotals) row.push(l.total_qty, l.total_amount);
+          if (useItems) row.push((l.items || []).map(i => `${i.name}x${i.qty}`).join(' / '));
+          if (useCancel) row.push(l.is_cancelled ? 'Y' : 'N', l.cancel_reason || '');
+          rows.push(row);
+        });
+        downloadCSV(`apostles_상세판매로그_${fileTag}.csv`, rows);
+        showToast('선택한 옵션으로 상세 CSV가 저장되었습니다.');
+      }
+    }
+
+    // ==================== 일자별 품목 판매 현황 집계 (오늘 항상 표시 + 이전 날짜 아코디언 + 날짜 검색) ====================
+    function renderDailyItemStatsCard(date, dayData, isToday) {
+      const sortedItems = Object.values(dayData.items).sort((a, b) => b.qty - a.qty || b.amount - a.amount);
+      return `
+        <div class="app-sub rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b app-border">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold">${escapeHtml(date)}</span>
+              ${isToday ? '<span class="text-[10px] font-bold bg-[#E34A42] text-white px-1.5 py-0.5 rounded-full">오늘</span>' : ''}
+            </div>
+            <span class="text-xs font-extrabold text-[#E34A42] tabular-nums">총 ${dayData.totalQty}개 · ${formatMoney(dayData.totalAmount)}</span>
+          </div>
+          <div class="space-y-1">
+            ${sortedItems.map(it => `
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold truncate pr-2">${escapeHtml(it.name)}</span>
+                <span class="font-bold tabular-nums shrink-0">
+                  <span class="text-[#E34A42]">${it.qty}개</span>
+                  <span class="app-text-sub font-medium ml-1">(${formatMoney(it.amount)})</span>
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function renderDailyItemStats() {
       const container = document.getElementById('dailyItemStatsList');
       const badge = document.getElementById('dailyItemStatDateBadge');
-      const byDate = {};
+      const searchInput = document.getElementById('dailyItemDateSearchInput');
+      const clearBtn = document.getElementById('dailyItemDateClearBtn');
+      const dateQuery = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', dateQuery.length === 0);
 
+      const byDate = {};
       salesLogs.forEach(log => {
         if (log.is_cancelled) return;
         const dateKey = getDateStringFromIso(log.created_at);
@@ -1802,85 +2255,146 @@
         });
       });
 
-      const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
-      badge.textContent = `${dates.length}일`;
+      const allDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+      const filteredDates = dateQuery ? allDates.filter(d => d.toLowerCase().includes(dateQuery)) : allDates;
+      badge.textContent = dateQuery ? `${filteredDates.length} / ${allDates.length}일` : `${allDates.length}일`;
 
-      if (dates.length === 0) {
+      if (allDates.length === 0) {
         container.innerHTML = `<p class="text-xs app-text-sub text-center py-4">집계할 판매 내역이 없습니다.</p>`;
         return;
       }
 
-      const todayStr = getTodayDateString();
-      container.innerHTML = dates.map(date => {
-        const dayData = byDate[date];
-        const sortedItems = Object.values(dayData.items).sort((a, b) => b.qty - a.qty || b.amount - a.amount);
-        const isToday = date === todayStr;
+      if (filteredDates.length === 0) {
+        container.innerHTML = `<p class="text-xs app-text-sub text-center py-4">검색하신 날짜의 판매 내역이 없습니다.</p>`;
+        return;
+      }
 
-        return `
-          <div class="app-sub rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2 pb-1.5 border-b app-border">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold">${escapeHtml(date)}</span>
-                ${isToday ? '<span class="text-[10px] font-bold bg-[#E34A42] text-white px-1.5 py-0.5 rounded-full">오늘</span>' : ''}
-              </div>
-              <span class="text-xs font-extrabold text-[#E34A42] tabular-nums">총 ${dayData.totalQty}개 · ${formatMoney(dayData.totalAmount)}</span>
-            </div>
-            <div class="space-y-1">
-              ${sortedItems.map(it => `
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold truncate pr-2">${escapeHtml(it.name)}</span>
-                  <span class="font-bold tabular-nums shrink-0">
-                    <span class="text-[#E34A42]">${it.qty}개</span>
-                    <span class="app-text-sub font-medium ml-1">(${formatMoney(it.amount)})</span>
-                  </span>
-                </div>
-              `).join('')}
+      const todayStr = getTodayDateString();
+      const todayDates = filteredDates.filter(d => d === todayStr);
+      const pastDates = filteredDates.filter(d => d !== todayStr);
+      const showPastOpen = dateQuery.length > 0 || isPastDailyItemStatsOpen;
+
+      let html = '';
+      if (todayDates.length > 0) {
+        html += todayDates.map(d => renderDailyItemStatsCard(d, byDate[d], true)).join('');
+      } else if (!dateQuery) {
+        html += `<p class="text-xs app-text-sub text-center py-2.5 app-sub rounded-xl">오늘(${escapeHtml(todayStr)}) 판매된 내역이 아직 없습니다.</p>`;
+      }
+
+      if (pastDates.length > 0) {
+        html += `
+          <div class="border app-border rounded-xl overflow-hidden">
+            <button type="button" onclick="togglePastDailyItemStats()"
+              class="w-full px-3 py-2.5 flex items-center justify-between text-xs font-bold app-text-sub hover:opacity-80 transition">
+              <span>이전 날짜 판매 현황 (${pastDates.length}일)</span>
+              <span class="flex items-center gap-1">
+                ${showPastOpen ? '접기 ▲' : '펼치기 ▼'}
+              </span>
+            </button>
+            <div class="${showPastOpen ? '' : 'hidden'} p-2.5 pt-0 space-y-2 border-t app-border">
+              ${pastDates.map(d => renderDailyItemStatsCard(d, byDate[d], false)).join('')}
             </div>
           </div>
         `;
-      }).join('');
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ==================== 일자별 마감 요약 (오늘 항상 표시 + 이전 날짜 아코디언 + 날짜 검색) ====================
+    function renderClosingCard(c, isToday) {
+      const itemsStr = (c.items_summary || []).map(i => `${escapeHtml(i.name)}×${i.qty}`).join(', ');
+      const stockStr = (c.stock_snapshot || []).map(s => `${escapeHtml(s.name)}:${s.stock === null ? '무제한' : s.stock}`).join(', ');
+      return `
+        <div class="app-sub rounded-xl p-3 space-y-1.5 ${c.is_cancelled ? 'opacity-60' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.is_cancelled ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'}">
+                ${c.is_cancelled ? '취소됨' : escapeHtml(c.date)}
+              </span>
+              ${isToday && !c.is_cancelled ? '<span class="text-[10px] font-bold bg-[#E34A42] text-white px-1.5 py-0.5 rounded-full">오늘</span>' : ''}
+              <span class="text-xs font-bold truncate">${escapeHtml(c.note || '판매 종료')}</span>
+            </div>
+            <span class="text-sm font-extrabold text-[#E34A42] shrink-0">${formatMoney(c.total_amount)}</span>
+          </div>
+          <p class="text-[11px] app-text-sub">${formatDateTime(c.closed_at)} · ${c.total_count}건 · ${c.total_qty}개</p>
+          ${itemsStr ? `<p class="text-[11px] app-text-sub">판매: ${itemsStr}</p>` : ''}
+          ${stockStr ? `<p class="text-[11px] app-text-sub">남은 재고: ${stockStr}</p>` : ''}
+          <div class="flex justify-end gap-1.5 pt-1">
+            <button type="button" onclick="downloadClosingImage('${escapeHtml(c.id)}')"
+              class="px-2.5 py-1 rounded-lg bg-[#0D1B36] text-white text-[11px] font-bold">이미지</button>
+            ${!c.is_cancelled ? `
+              <button type="button" onclick="openCancelClosingModal('${escapeHtml(c.id)}')"
+                class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold">마감 취소</button>
+            ` : ''}
+          </div>
+          ${c.is_cancelled ? `<p class="text-[10px] text-red-500 font-semibold">취소 사유: ${escapeHtml(c.cancel_reason || '없음')}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function renderClosingList() {
+      const closingList = document.getElementById('closingList');
+      const badge = document.getElementById('closingCountBadge');
+      const searchInput = document.getElementById('closingDateSearchInput');
+      const clearBtn = document.getElementById('closingDateClearBtn');
+      const dateQuery = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', dateQuery.length === 0);
+
+      const filteredClosings = dateQuery
+        ? dailyClosings.filter(c => String(c.date || '').toLowerCase().includes(dateQuery) || String(c.note || '').toLowerCase().includes(dateQuery))
+        : dailyClosings;
+
+      badge.textContent = dateQuery
+        ? `${filteredClosings.length} / ${dailyClosings.length}회`
+        : `${dailyClosings.length}회`;
+
+      if (dailyClosings.length === 0) {
+        closingList.innerHTML = `<p class="text-xs app-text-sub text-center py-4">아직 저장된 마감 내역이 없습니다.</p>`;
+        return;
+      }
+
+      if (filteredClosings.length === 0) {
+        closingList.innerHTML = `<p class="text-xs app-text-sub text-center py-4">검색하신 날짜의 마감 내역이 없습니다.</p>`;
+        return;
+      }
+
+      const todayStr = getTodayDateString();
+      const todayClosings = filteredClosings.filter(c => c.date === todayStr);
+      const pastClosings = filteredClosings.filter(c => c.date !== todayStr);
+      const showPastOpen = dateQuery.length > 0 || isPastClosingsOpen;
+
+      let html = '';
+      if (todayClosings.length > 0) {
+        html += todayClosings.map(c => renderClosingCard(c, true)).join('');
+      } else if (!dateQuery) {
+        html += `<p class="text-xs app-text-sub text-center py-2.5 app-sub rounded-xl">오늘(${escapeHtml(todayStr)}) 저장된 마감 내역이 아직 없습니다.</p>`;
+      }
+
+      if (pastClosings.length > 0) {
+        html += `
+          <div class="border app-border rounded-xl overflow-hidden">
+            <button type="button" onclick="togglePastClosings()"
+              class="w-full px-3 py-2.5 flex items-center justify-between text-xs font-bold app-text-sub hover:opacity-80 transition">
+              <span>이전 마감 요약 (${pastClosings.length}회)</span>
+              <span class="flex items-center gap-1">
+                ${showPastOpen ? '접기 ▲' : '펼치기 ▼'}
+              </span>
+            </button>
+            <div class="${showPastOpen ? '' : 'hidden'} p-2.5 pt-0 space-y-2 border-t app-border">
+              ${pastClosings.map(c => renderClosingCard(c, false)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      closingList.innerHTML = html;
     }
 
     // ==================== 판매 기록 & 취소 ====================
     function renderLogsView() {
       renderDailyItemStats();
-
-      const closingList = document.getElementById('closingList');
-      document.getElementById('closingCountBadge').textContent = `${dailyClosings.length}회`;
-
-      if (dailyClosings.length === 0) {
-        closingList.innerHTML = `<p class="text-xs app-text-sub text-center py-4">아직 저장된 마감 내역이 없습니다.</p>`;
-      } else {
-        closingList.innerHTML = dailyClosings.map(c => {
-          const itemsStr = (c.items_summary || []).map(i => `${escapeHtml(i.name)}×${i.qty}`).join(', ');
-          const stockStr = (c.stock_snapshot || []).map(s => `${escapeHtml(s.name)}:${s.stock === null ? '무제한' : s.stock}`).join(', ');
-          return `
-            <div class="app-sub rounded-xl p-3 space-y-1.5 ${c.is_cancelled ? 'opacity-60' : ''}">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.is_cancelled ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'}">
-                    ${c.is_cancelled ? '취소됨' : escapeHtml(c.date)}
-                  </span>
-                  <span class="text-xs font-bold truncate">${escapeHtml(c.note || '판매 종료')}</span>
-                </div>
-                <span class="text-sm font-extrabold text-[#E34A42] shrink-0">${formatMoney(c.total_amount)}</span>
-              </div>
-              <p class="text-[11px] app-text-sub">${formatDateTime(c.closed_at)} · ${c.total_count}건 · ${c.total_qty}개</p>
-              ${itemsStr ? `<p class="text-[11px] app-text-sub">판매: ${itemsStr}</p>` : ''}
-              ${stockStr ? `<p class="text-[11px] app-text-sub">남은 재고: ${stockStr}</p>` : ''}
-              <div class="flex justify-end gap-1.5 pt-1">
-                <button type="button" onclick="downloadClosingImage('${escapeHtml(c.id)}')"
-                  class="px-2.5 py-1 rounded-lg bg-[#0D1B36] text-white text-[11px] font-bold">이미지</button>
-                ${!c.is_cancelled ? `
-                  <button type="button" onclick="openCancelClosingModal('${escapeHtml(c.id)}')"
-                    class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold">마감 취소</button>
-                ` : ''}
-              </div>
-              ${c.is_cancelled ? `<p class="text-[10px] text-red-500 font-semibold">취소 사유: ${escapeHtml(c.cancel_reason || '없음')}</p>` : ''}
-            </div>
-          `;
-        }).join('');
-      }
+      renderClosingList();
 
       const searchInput = document.getElementById('logSearchInput');
       const clearBtn = document.getElementById('logSearchClearBtn');
