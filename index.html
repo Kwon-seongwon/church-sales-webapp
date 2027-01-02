@@ -863,6 +863,25 @@
       return found || columns[0];
     }
 
+    function detectQtyColumn(columns) {
+      if (!Array.isArray(columns) || columns.length === 0) return '';
+      const qtyKeywords = ['수량', '개수', '권수', 'qty', 'quantity', 'count'];
+      return columns.find(c => qtyKeywords.some(k => String(c).trim().toLowerCase() === k))
+        || columns.find(c => qtyKeywords.some(k => String(c).trim().toLowerCase().includes(k)))
+        || '';
+    }
+
+    function getRosterRowQty(roster, row) {
+      const allCols = (roster && roster.columns) || [];
+      const qtyCol = (roster && roster.qtyColumn && allCols.includes(roster.qtyColumn))
+        ? roster.qtyColumn
+        : detectQtyColumn(allCols);
+      if (!qtyCol || !row || !row.data) return 1;
+      const raw = String(row.data[qtyCol] ?? '').replace(/[^0-9]/g, '');
+      const parsed = parseInt(raw, 10);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+    }
+
     function getRosterRowLabel(roster, row) {
       const allCols = roster.columns || [];
       const displayCols = (roster.displayColumns && roster.displayColumns.length > 0)
@@ -871,9 +890,13 @@
       const mainCol = (roster.nameColumn && allCols.includes(roster.nameColumn))
         ? roster.nameColumn
         : detectNameColumn(allCols);
+      const qtyCol = (roster.qtyColumn && allCols.includes(roster.qtyColumn))
+        ? roster.qtyColumn
+        : detectQtyColumn(allCols);
       const mainVal = mainCol ? String(row.data[mainCol] ?? '').trim() : '';
+      const qtyVal = getRosterRowQty(roster, row);
       const extraBadges = displayCols
-        .filter(c => c !== mainCol)
+        .filter(c => c !== mainCol && c !== qtyCol)
         .map(c => {
           const v = String(row.data[c] ?? '').trim();
           return v ? { key: c, val: v } : null;
@@ -881,6 +904,8 @@
         .filter(Boolean);
       return {
         main: mainVal || '(빈 항목)',
+        qty: qtyVal,
+        hasQtyCol: Boolean(qtyCol),
         extra: extraBadges.map(b => `${b.key}: ${b.val}`).join(' · '),
         badges: extraBadges
       };
@@ -904,23 +929,33 @@
 
       if (!Array.isArray(selectedBuyers[productId])) selectedBuyers[productId] = [];
       const idx = selectedBuyers[productId].indexOf(rowId);
+      const currentTotalQty = selectedBuyers[productId].reduce((sum, rid) => {
+        const rr = p.roster.rows.find(item => item.id === rid);
+        return sum + (rr ? getRosterRowQty(p.roster, rr) : 1);
+      }, 0);
+      const rowQty = getRosterRowQty(p.roster, row);
+
       if (idx >= 0) {
         selectedBuyers[productId].splice(idx, 1);
       } else {
         const hasStockLimit = p.stock !== null && p.stock !== undefined;
-        if (hasStockLimit && selectedBuyers[productId].length + 1 > p.stock) {
-          showToast(`남은 재고가 ${p.stock}개입니다.`);
+        if (hasStockLimit && currentTotalQty + rowQty > p.stock) {
+          showToast(`남은 재고가 ${p.stock}개입니다. (필요 수량: ${currentTotalQty + rowQty}개)`);
           return;
         }
         selectedBuyers[productId].push(rowId);
       }
 
-      const cnt = selectedBuyers[productId].length;
-      if (cnt === 0) {
+      const nextTotalQty = selectedBuyers[productId].reduce((sum, rid) => {
+        const rr = p.roster.rows.find(item => item.id === rid);
+        return sum + (rr ? getRosterRowQty(p.roster, rr) : 1);
+      }, 0);
+
+      if (selectedBuyers[productId].length === 0 || nextTotalQty <= 0) {
         delete selectedQty[productId];
         delete selectedBuyers[productId];
       } else {
-        selectedQty[productId] = cnt;
+        selectedQty[productId] = nextTotalQty;
       }
 
       renderSalesGrid();
@@ -961,11 +996,14 @@
               purchased: false,
               purchased_at: null
             };
-          }).filter(r => Object.values(r.data).some(v => v !== ''));
-
+          });
+          const autoNameCol = detectNameColumn(columns);
+          const autoQtyCol = detectQtyColumn(columns);
           tempEditingRoster = {
             columns,
-            displayColumns: columns.slice(0, Math.min(3, columns.length)),
+            nameColumn: autoNameCol,
+            qtyColumn: autoQtyCol,
+            displayColumns: columns.slice(0, Math.min(4, columns.length)),
             rows
           };
           renderRosterPreviewBox();
@@ -1458,13 +1496,19 @@
                           const isChecked = checkedRowIds.includes(r.id);
                           const isDone = Boolean(r.purchased);
                           return `
-                            <label class="flex items-start justify-between gap-2.5 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition ${isDone ? 'opacity-55 app-sub app-border cursor-not-allowed' : isChecked ? 'bg-emerald-50/90 border-emerald-500 shadow-sm' : 'app-card app-border hover:border-emerald-300'}">
+                            <label class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition ${isDone ? 'opacity-55 app-sub app-border cursor-not-allowed' : isChecked ? 'bg-emerald-50/90 border-emerald-500 shadow-sm' : 'app-card app-border hover:border-emerald-300'}">
                               <div class="flex items-start gap-2.5 min-w-0 flex-1">
                                 <input type="checkbox" ${isDone ? 'checked disabled' : (isChecked ? 'checked' : '')}
                                   onchange="toggleBuyerCheck('${escapeHtml(p.id)}', '${escapeHtml(r.id)}')"
                                   class="w-4 h-4 mt-0.5 accent-emerald-600 rounded shrink-0" />
                                 <div class="min-w-0 flex-1 space-y-1.5">
-                                  <p class="text-sm font-extrabold leading-tight truncate ${isDone ? 'line-through app-text-sub' : ''}">${escapeHtml(label.main)}</p>
+                                  <div class="flex items-center gap-1.5 min-w-0">
+                                    <p class="text-sm font-extrabold leading-tight truncate ${isDone ? 'line-through app-text-sub' : ''}">${escapeHtml(label.main)}</p>
+                                    ${isDone
+                                      ? `<span class="text-[10px] font-extrabold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full shrink-0">완료</span>`
+                                      : (isChecked ? `<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full shrink-0">선택</span>` : '')
+                                    }
+                                  </div>
                                   ${label.badges && label.badges.length > 0 ? `
                                     <div class="flex flex-wrap gap-1">
                                       ${label.badges.map(b => `
@@ -1477,10 +1521,12 @@
                                   ` : ''}
                                 </div>
                               </div>
-                              ${isDone
-                                ? `<span class="text-[10px] font-extrabold bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full shrink-0">완료</span>`
-                                : (isChecked ? `<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full shrink-0">선택됨</span>` : '')
-                              }
+                              <div class="shrink-0 text-right pl-1">
+                                <span class="inline-flex items-baseline gap-0.5 px-2.5 py-1 rounded-xl ${isDone ? 'bg-slate-200/80 text-slate-500' : isChecked ? 'bg-emerald-600 text-white' : 'bg-[#0D1B36]/5 text-[#0D1B36]'}">
+                                  <span class="text-base sm:text-lg font-black tabular-nums leading-none">${label.qty}</span>
+                                  <span class="text-[10px] font-extrabold leading-none">개</span>
+                                </span>
+                              </div>
                             </label>
                           `;
                         }).join('')
@@ -3284,6 +3330,19 @@
               if (rpcErr) throw rpcErr;
             }
           }
+          // 명단 구매 체크 상태 초기화
+          for (const p of products) {
+            if (hasRoster(p)) {
+              p.roster.rows.forEach(r => {
+                r.purchased = false;
+                r.purchased_at = null;
+              });
+              const { error: rErr } = await sbClient.from('products').update({ roster: p.roster }).eq('id', p.id);
+              if (rErr && !String(rErr.message || '').includes('roster')) {
+                console.error('명단 초기화 오류:', rErr);
+              }
+            }
+          }
           const { error: logErr } = await sbClient.from('sales_logs').delete().neq('id', '');
           if (logErr) throw logErr;
           const { error: closeErr } = await sbClient.from('daily_closings').delete().neq('id', '');
@@ -3305,11 +3364,23 @@
             p.stock += delta;
           }
         });
-        saveLocalProducts();
       }
+
+      // 로컬 상태에서도 명단 구매 체크 초기화
+      products.forEach(p => {
+        if (hasRoster(p)) {
+          p.roster.rows.forEach(r => {
+            r.purchased = false;
+            r.purchased_at = null;
+          });
+        }
+      });
+      saveLocalProducts();
 
       salesLogs = [];
       dailyClosings = [];
+      selectedQty = {};
+      selectedBuyers = {};
       lastResetAt = null;
       localStorage.removeItem(STORAGE_KEYS.lastResetAt);
       saveLocalLogs();
@@ -3319,8 +3390,8 @@
       closeModal('settingsModal');
       renderAll();
       showToast(shouldBackupFirst
-        ? (shouldRestoreStock ? '백업 다운로드 후 기록 초기화 및 재고 복구 완료!' : '백업 다운로드 후 모든 판매 기록이 초기화되었습니다.')
-        : (shouldRestoreStock ? '판매 기록이 초기화되고 재고가 복구되었습니다.' : '모든 판매 기록이 초기화되었습니다. (현재 재고 유지)'));
+        ? (shouldRestoreStock ? '백업 다운로드 후 기록·명단 초기화 및 재고 복구 완료!' : '백업 다운로드 후 판매 기록 및 명단 체크가 초기화되었습니다.')
+        : (shouldRestoreStock ? '판매 기록·명단 체크가 초기화되고 재고가 복구되었습니다.' : '판매 기록 및 명단 체크가 초기화되었습니다. (현재 재고 유지)'));
     }
 
     // ==================== 스플래시 화면 닫기 ====================
