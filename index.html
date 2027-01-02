@@ -1528,6 +1528,13 @@
       const catFilter = document.getElementById('categoryFilter');
       const salesFilterBar = document.getElementById('salesFilterBar');
 
+      // 리렌더링 전 명단 스크롤 위치 저장
+      const savedRosterScrollTops = {};
+      grid.querySelectorAll('[data-roster-scroll]').forEach(el => {
+        savedRosterScrollTops[el.dataset.rosterScroll] = el.scrollTop;
+      });
+      const prevWindowScrollY = window.scrollY;
+
       // 집중모드 대상 품목이 삭제된 경우 자동 해제
       let focusedProduct = focusedProductId ? products.find(p => p.id === focusedProductId) : null;
       if (focusedProductId && !focusedProduct) {
@@ -1637,7 +1644,7 @@
                       완료 밑으로
                     </button>
                   </div>
-                  <div class="${isFocusMode ? 'max-h-[60vh]' : 'max-h-60'} overflow-y-auto space-y-1.5 pr-0.5">
+                  <div data-roster-scroll="${escapeHtml(p.id)}" class="${isFocusMode ? 'max-h-[60vh]' : 'max-h-60'} overflow-y-auto space-y-1.5 pr-0.5">
                     ${filteredRows.length === 0
                       ? `<p class="text-xs app-text-sub text-center py-4 app-sub rounded-xl">검색 결과가 없습니다.</p>`
                       : filteredRows.map(r => {
@@ -1729,6 +1736,17 @@
           </div>
         `;
       }).join('');
+
+      // 리렌더링 후 명단 스크롤 위치 및 화면 스크롤 위치 복원
+      grid.querySelectorAll('[data-roster-scroll]').forEach(el => {
+        const pid = el.dataset.rosterScroll;
+        if (savedRosterScrollTops[pid] !== undefined) {
+          el.scrollTop = savedRosterScrollTops[pid];
+        }
+      });
+      if (window.scrollY !== prevWindowScrollY) {
+        window.scrollTo(0, prevWindowScrollY);
+      }
     }
 
     function changeQty(productId, delta) {
